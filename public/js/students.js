@@ -6,6 +6,8 @@ const pageSize = 10;
 let totalPages = 1;
 let editingStudentId = null;
 
+window.currentUserRole = null;
+
 const tableBody = document.getElementById('studentTableBody');
 const keywordInput = document.getElementById('keyword');
 const statusFilter = document.getElementById('statusFilter');
@@ -15,9 +17,12 @@ const studentModal = document.getElementById('studentModal');
 const studentForm = document.getElementById('studentForm');
 const classSelect = document.getElementById('classId');
 const formMessage = document.getElementById('formMessage');
+const addStudentButton = document.getElementById('addStudentButton');
 
 function showMessage(message) {
-    messageBox.textContent = message;
+    if (messageBox) {
+        messageBox.textContent = message;
+    }
 }
 
 function escapeHTML(value) {
@@ -32,15 +37,21 @@ function escapeHTML(value) {
 
 function formatDate(value) {
     if (!value) return '—';
+
     const date = new Date(value);
+
     if (Number.isNaN(date.getTime())) return '—';
+
     return date.toLocaleDateString('vi-VN');
 }
 
 function getDateInputValue(value) {
     if (!value) return '';
+
     const date = new Date(value);
+
     if (Number.isNaN(date.getTime())) return '';
+
     return date.toISOString().split('T')[0];
 }
 
@@ -54,6 +65,10 @@ function getStatus(status) {
     return statuses[status] || [status || 'Không xác định', ''];
 }
 
+function isAdmin() {
+    return window.currentUserRole === 'Admin';
+}
+
 async function checkPermission() {
     if (!token) {
         window.location.replace('/login.html');
@@ -62,29 +77,44 @@ async function checkPermission() {
 
     try {
         const response = await fetch('/api/auth/me', {
-            headers: { Authorization: `Bearer ${token}` }
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
         });
 
         const result = await response.json();
 
         if (!response.ok || !result.success) {
-            throw new Error('Phiên đăng nhập không hợp lệ');
+            console.error('Lỗi xác thực:', response.status, result);
+            window.location.replace('/login.html');
+            return false;
         }
 
         const user = result.data;
 
-        if (user.role !== 'Admin') {
+        if (!user || !['Admin', 'Teacher'].includes(user.role)) {
             alert('Bạn không có quyền truy cập trang quản lý sinh viên');
             window.location.replace('/dashboard.html');
             return false;
         }
 
-        document.getElementById('userName').textContent = user.fullName;
+        window.currentUserRole = user.role;
+
+        if (addStudentButton) {
+            addStudentButton.style.display = isAdmin() ? '' : 'none';
+        }
+
+        const userNameElement = document.getElementById('userName');
+
+        if (userNameElement) {
+            userNameElement.textContent = user.fullName || user.username || 'Người dùng';
+        }
+
         return true;
+
     } catch (error) {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-        window.location.replace('/login.html');
+        console.error('Lỗi khi kiểm tra quyền truy cập:', error);
+        showMessage('Không thể xác thực tài khoản. Vui lòng tải lại trang.');
         return false;
     }
 }
@@ -109,7 +139,9 @@ async function loadStudents() {
         if (status) params.append('status', status);
 
         const response = await fetch(`/api/students?${params}`, {
-            headers: { Authorization: `Bearer ${token}` }
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
         });
 
         const result = await response.json();
@@ -144,6 +176,13 @@ async function loadStudents() {
                 ? `${student.classId.classCode || ''} - ${student.classId.className || ''}`
                 : 'Chưa có lớp';
 
+            const actionButtons = isAdmin()
+                ? `
+                    <button class="edit-button" data-id="${escapeHTML(student._id)}" type="button">Sửa</button>
+                    <button class="delete-button" data-id="${escapeHTML(student._id)}" type="button">Xóa</button>
+                `
+                : '—';
+
             return `
                 <tr>
                     <td>${(currentPage - 1) * pageSize + index + 1}</td>
@@ -158,27 +197,31 @@ async function loadStudents() {
                         </span>
                     </td>
                     <td>${formatDate(student.dateOfBirth)}</td>
-                    <td>
-                        <button class="edit-button" data-id="${escapeHTML(student._id)}" type="button">Sửa</button>
-                        <button class="delete-button" data-id="${escapeHTML(student._id)}" type="button">Xóa</button>
-                    </td>
+                    <td>${actionButtons}</td>
                 </tr>
             `;
         }).join('');
+
     } catch (error) {
         tableBody.innerHTML = `
             <tr><td colspan="9" class="empty">Không thể tải dữ liệu</td></tr>
         `;
+
         showMessage(error.message);
+        console.error('Lỗi tải danh sách sinh viên:', error);
     }
 }
 
 async function loadClasses(selectedClassId = '') {
+    if (!isAdmin()) return;
+
     try {
         classSelect.innerHTML = '<option value="">Đang tải danh sách lớp...</option>';
 
         const response = await fetch('/api/classes?limit=100&page=1&status=Active', {
-            headers: { Authorization: `Bearer ${token}` }
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
         });
 
         const result = await response.json();
@@ -188,13 +231,16 @@ async function loadClasses(selectedClassId = '') {
         }
 
         const classes = result.data || [];
+
         classSelect.innerHTML = '<option value="">-- Chọn lớp học --</option>';
 
         classes.forEach(item => {
             const option = document.createElement('option');
+
             option.value = item._id;
             option.textContent = `${item.classCode} - ${item.className}`;
             option.dataset.academicYear = item.academicYear || '';
+
             classSelect.appendChild(option);
         });
 
@@ -205,13 +251,17 @@ async function loadClasses(selectedClassId = '') {
         if (classes.length === 0) {
             classSelect.innerHTML = '<option value="">Chưa có lớp đang hoạt động</option>';
         }
+
     } catch (error) {
         classSelect.innerHTML = '<option value="">Không tải được danh sách lớp</option>';
         formMessage.textContent = error.message;
+        console.error('Lỗi tải danh sách lớp:', error);
     }
 }
 
 function openModal() {
+    if (!isAdmin()) return;
+
     editingStudentId = null;
     studentForm.reset();
 
@@ -226,9 +276,13 @@ function openModal() {
 }
 
 async function editStudent(id) {
+    if (!isAdmin()) return;
+
     try {
         const response = await fetch(`/api/students/${id}`, {
-            headers: { Authorization: `Bearer ${token}` }
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
         });
 
         const result = await response.json();
@@ -238,6 +292,7 @@ async function editStudent(id) {
         }
 
         const student = result.data;
+
         editingStudentId = id;
 
         studentForm.reset();
@@ -259,8 +314,10 @@ async function editStudent(id) {
         await loadClasses(student.classId?._id || student.classId || '');
 
         document.getElementById('saveStudentButton').textContent = 'Cập nhật sinh viên';
+
     } catch (error) {
         showMessage(error.message);
+        console.error('Lỗi lấy thông tin sinh viên:', error);
     }
 }
 
@@ -271,6 +328,8 @@ function closeModal() {
 }
 
 async function deleteStudent(id) {
+    if (!isAdmin()) return;
+
     const confirmed = confirm('Bạn có chắc chắn muốn xóa sinh viên này không?');
 
     if (!confirmed) return;
@@ -278,7 +337,9 @@ async function deleteStudent(id) {
     try {
         const response = await fetch(`/api/students/${id}`, {
             method: 'DELETE',
-            headers: { Authorization: `Bearer ${token}` }
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
         });
 
         const result = await response.json();
@@ -293,29 +354,43 @@ async function deleteStudent(id) {
             currentPage--;
         }
 
-        loadStudents();
+        await loadStudents();
+
     } catch (error) {
         showMessage(error.message);
+        console.error('Lỗi xóa sinh viên:', error);
     }
 }
 
-document.getElementById('addStudentButton').addEventListener('click', openModal);
+addStudentButton.addEventListener('click', openModal);
+
 document.getElementById('closeModalButton').addEventListener('click', closeModal);
 document.getElementById('cancelButton').addEventListener('click', closeModal);
 
 studentModal.addEventListener('click', event => {
-    if (event.target === studentModal) closeModal();
+    if (event.target === studentModal) {
+        closeModal();
+    }
 });
 
 tableBody.addEventListener('click', event => {
+    if (!isAdmin()) return;
+
     const editButton = event.target.closest('.edit-button');
     const deleteButton = event.target.closest('.delete-button');
 
-    if (editButton) editStudent(editButton.dataset.id);
-    if (deleteButton) deleteStudent(deleteButton.dataset.id);
+    if (editButton) {
+        editStudent(editButton.dataset.id);
+    }
+
+    if (deleteButton) {
+        deleteStudent(deleteButton.dataset.id);
+    }
 });
 
 classSelect.addEventListener('change', () => {
+    if (!isAdmin()) return;
+
     const selectedOption = classSelect.options[classSelect.selectedIndex];
 
     if (selectedOption?.dataset.academicYear) {
@@ -326,6 +401,11 @@ classSelect.addEventListener('change', () => {
 
 studentForm.addEventListener('submit', async event => {
     event.preventDefault();
+
+    if (!isAdmin()) {
+        formMessage.textContent = 'Bạn không có quyền thực hiện thao tác này';
+        return;
+    }
 
     const data = {
         fullName: document.getElementById('fullName').value.trim(),
@@ -353,6 +433,7 @@ studentForm.addEventListener('submit', async event => {
     }
 
     const saveButton = document.getElementById('saveStudentButton');
+
     saveButton.disabled = true;
     saveButton.textContent = 'Đang lưu...';
     formMessage.textContent = '';
@@ -383,9 +464,13 @@ studentForm.addEventListener('submit', async event => {
 
         closeModal();
         currentPage = 1;
+
         await loadStudents();
+
     } catch (error) {
         formMessage.textContent = error.message;
+        console.error('Lỗi lưu sinh viên:', error);
+
     } finally {
         saveButton.disabled = false;
         saveButton.textContent = editingStudentId
@@ -442,7 +527,7 @@ async function initializePage() {
     const permitted = await checkPermission();
 
     if (permitted) {
-        loadStudents();
+        await loadStudents();
     }
 }
 

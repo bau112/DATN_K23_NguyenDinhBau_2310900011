@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý môn học - NTU</title>
+    <link rel="stylesheet" href="/css/common.css">
+    <link rel="stylesheet" href="/css/subjects.css">
+</head>
+<body>
+    <div class="page">
+        <main class="content">
+            <section class="page-heading">
+                <div class="heading-info">
+                    <span class="heading-label">ĐÀO TẠO</span>
+                    <h1>Quản lý môn học</h1>
+                    <p>Quản lý danh mục môn học trong hệ thống đào tạo.</p>
+                </div>
+            </section>
+
+            <div id="message" class="message"></div>
+
+            <section class="toolbar">
+                <div class="search-group">
+                    <span class="search-icon">⌕</span>
+                    <input
+                        type="text"
+                        id="keywordInput"
+                        placeholder="Tìm theo mã hoặc tên môn học..."
+                    >
+                </div>
+
+                <select id="statusFilter">
+                    <option value="">Tất cả trạng thái</option>
+                    <option value="Active">Đang hoạt động</option>
+                    <option value="Inactive">Ngừng hoạt động</option>
+                </select>
+
+                <button type="button" class="search-button" id="searchButton">
+                    Tìm kiếm
+                </button>
+
+                <button type="button" class="secondary-button" id="resetButton">
+                    Làm mới
+                </button>
+
+                <button type="button" class="add-button" id="addSubjectButton">
+                    <span>＋</span> Thêm môn học
+                </button>
+            </section>
+
+            <section class="table-card">
+                <div class="table-heading">
+                    <div>
+                        <h2>Danh sách môn học</h2>
+                        <p>Thông tin các môn học hiện có trong hệ thống</p>
+                    </div>
+
+                    <span class="table-indicator">
+                        <span class="indicator-dot"></span>
+                        Dữ liệu hệ thống
+                    </span>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th class="col-index">STT</th>
+                                <th>MÃ MÔN HỌC</th>
+                                <th>TÊN MÔN HỌC</th>
+                                <th class="col-credits">TÍN CHỈ</th>
+                                <th>MÔ TẢ</th>
+                                <th>TRẠNG THÁI</th>
+                                <th class="col-action">THAO TÁC</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="subjectTableBody">
+                            <tr>
+                                <td colspan="7" class="loading-cell">
+                                    Đang tải dữ liệu...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="table-footer">
+                    <span id="totalText">Tổng số: 0 môn học</span>
+
+                    <div class="pagination-controls">
+                        <button type="button" id="previousButton" disabled>
+                            ‹
+                        </button>
+                        <span id="pageInfo">Trang 1 / 1</span>
+                        <button type="button" id="nextButton" disabled>
+                            ›
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div class="modal" id="subjectModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <span class="modal-eyebrow">THÔNG TIN ĐÀO TẠO</span>
+                    <h2 id="modalTitle">Thêm môn học</h2>
+                    <p>Nhập thông tin môn học vào hệ thống.</p>
+                </div>
+
+                <button type="button" class="close-button" id="closeModalButton">
+                    ×
+                </button>
+            </div>
+
+            <form id="subjectForm">
+                <input type="hidden" id="subjectId">
+
+                <div class="form-section-title">
+                    Thông tin môn học
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="subjectCode">
+                            Mã môn học <span>*</span>
+                        </label>
+                        <input
+                            type="text"
+                            id="subjectCode"
+                            placeholder="Ví dụ: LTCB"
+                            maxlength="30"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="subjectName">
+                            Tên môn học <span>*</span>
+                        </label>
+                        <input
+                            type="text"
+                            id="subjectName"
+                            placeholder="Nhập tên môn học"
+                            maxlength="150"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="credits">
+                            Số tín chỉ <span>*</span>
+                        </label>
+                        <input
+                            type="number"
+                            id="credits"
+                            min="1"
+                            max="20"
+                            placeholder="Ví dụ: 3"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group" id="statusGroup">
+                        <label for="subjectStatus">Trạng thái</label>
+                        <select id="subjectStatus">
+                            <option value="Active">Đang hoạt động</option>
+                            <option value="Inactive">Ngừng hoạt động</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="description">Mô tả</label>
+                        <textarea
+                            id="description"
+                            rows="4"
+                            placeholder="Nhập mô tả nội dung môn học..."
+                            maxlength="1000"
+                        ></textarea>
+                    </div>
+                </div>
+
+                <div id="formMessage" class="form-message"></div>
+
+                <div class="form-actions">
+                    <button type="button" class="cancel-button" id="cancelButton">
+                        Hủy
+                    </button>
+
+                    <button type="submit" class="save-button" id="saveSubjectButton">
+                        Lưu thông tin
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/portal-shell.js"></script>
+    <script src="/js/subjects.js"></script>
+</body>
+</html>

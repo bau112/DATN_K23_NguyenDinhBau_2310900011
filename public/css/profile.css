@@ -386,3 +386,34 @@ button {
         grid-column: auto;
     }
 }
+
+.profile-page .profile-overview {
+    background: linear-gradient(115deg, #173b68, #285987) !important;
+    color: #ffffff !important;
+    border: none !important;
+    border-radius: 12px !important;
+    padding: 30px 35px !important;
+    box-shadow: 0 8px 22px rgba(23, 59, 104, 0.13) !important;
+}
+
+.profile-page .profile-overview h2,
+.profile-page .profile-overview .overview-label,
+.profile-page .profile-overview p,
+.profile-page .profile-overview span,
+.profile-page .profile-overview strong {
+    color: #ffffff !important;
+}
+
+.profile-page .profile-overview p {
+    color: rgba(255, 255, 255, 0.85) !important;
+}
+
+.profile-page .profile-overview .overview-side {
+    border-left: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+@media (max-width: 768px) {
+    .profile-page .profile-overview {
+        padding: 22px !important;
+    }
+}

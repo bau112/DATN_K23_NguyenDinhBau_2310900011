@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý đăng ký học phần | NTU</title>
+    <link rel="stylesheet" href="/css/common.css">
+    <link rel="stylesheet" href="/css/enrollments.css">
+</head>
+<body>
+    <div class="page">
+        <main class="content">
+            <div class="page-heading">
+                <div>
+                    <div class="heading-label">ĐÀO TẠO</div>
+                    <h1>Quản lý đăng ký học phần</h1>
+                    <p>Theo dõi sinh viên đăng ký các học phần trong từng học kỳ.</p>
+                </div>
+
+                <button class="add-button" id="addEnrollmentButton">
+                    <span>＋</span>
+                    Thêm đăng ký
+                </button>
+            </div>
+
+            <div class="message" id="pageMessage"></div>
+
+            <section class="statistics">
+                <div class="stat-card">
+                    <div class="stat-icon blue">▤</div>
+                    <div>
+                        <span>Tổng đăng ký</span>
+                        <strong id="totalEnrollments">0</strong>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon green">✓</div>
+                    <div>
+                        <span>Đã đăng ký</span>
+                        <strong id="enrolledCount">0</strong>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon orange">↶</div>
+                    <div>
+                        <span>Đã hủy</span>
+                        <strong id="cancelledCount">0</strong>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon purple">▣</div>
+                    <div>
+                        <span>Đã hoàn thành</span>
+                        <strong id="completedCount">0</strong>
+                    </div>
+                </div>
+            </section>
+
+            <section class="filter-card">
+                <div class="filter-heading">
+                    <div>
+                        <h2>Bộ lọc đăng ký</h2>
+                        <p>Lọc danh sách theo sinh viên, học phần và trạng thái</p>
+                    </div>
+                </div>
+
+                <div class="filter-grid">
+                    <div class="form-group">
+                        <label for="studentFilter">Sinh viên</label>
+                        <select id="studentFilter">
+                            <option value="">Tất cả sinh viên</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="courseFilter">Học phần</label>
+                        <select id="courseFilter">
+                            <option value="">Tất cả học phần</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="statusFilter">Trạng thái</label>
+                        <select id="statusFilter">
+                            <option value="">Tất cả trạng thái</option>
+                            <option value="Enrolled">Đã đăng ký</option>
+                            <option value="Cancelled">Đã hủy</option>
+                            <option value="Completed">Đã hoàn thành</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-actions">
+                        <button class="search-button" id="searchButton">Tìm kiếm</button>
+                        <button class="reset-button" id="resetButton">Đặt lại</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="table-card">
+                <div class="table-top">
+                    <div>
+                        <h2>Danh sách đăng ký học phần</h2>
+                        <p id="tableDescription">Đang tải dữ liệu...</p>
+                    </div>
+                    <div class="table-total" id="tableTotal">0 đăng ký</div>
+                </div>
+
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>STT</th>
+                                <th>Sinh viên</th>
+                                <th>Học phần</th>
+                                <th>Môn học</th>
+                                <th>Học kỳ</th>
+                                <th>Ngày đăng ký</th>
+                                <th>Trạng thái</th>
+                                <th class="action-column">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="enrollmentTableBody">
+                            <tr>
+                                <td colspan="8" class="loading-cell">Đang tải dữ liệu...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="pagination">
+                    <span id="paginationInfo">Trang 1</span>
+                    <div class="pagination-controls">
+                        <button id="previousPage" disabled>Trước</button>
+                        <span id="currentPage">1</span>
+                        <button id="nextPage" disabled>Tiếp</button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div class="modal" id="enrollmentModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <span class="modal-eyebrow">QUẢN LÝ ĐÀO TẠO</span>
+                    <h2 id="modalTitle">Thêm đăng ký học phần</h2>
+                    <p>Chọn sinh viên và học phần cần đăng ký</p>
+                </div>
+                <button class="close-button" id="closeModalButton" type="button">×</button>
+            </div>
+
+            <form id="enrollmentForm">
+                <div id="createFields">
+                    <div class="form-section-title">Thông tin đăng ký</div>
+
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="studentId">Sinh viên <span>*</span></label>
+                            <select id="studentId" required>
+                                <option value="">Chọn sinh viên</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="courseOfferingId">Học phần <span>*</span></label>
+                            <select id="courseOfferingId" required>
+                                <option value="">Chọn học phần</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="info-note">
+                        <span>ⓘ</span>
+                        Chỉ có thể đăng ký học phần đang mở. Hệ thống sẽ kiểm tra sinh viên đăng ký trùng và sĩ số tối đa.
+                    </div>
+                </div>
+
+                <div id="statusField" class="form-group status-field">
+                    <label for="enrollmentStatus">Trạng thái đăng ký <span>*</span></label>
+                    <select id="enrollmentStatus">
+                        <option value="Enrolled">Đã đăng ký</option>
+                        <option value="Cancelled">Đã hủy</option>
+                        <option value="Completed">Đã hoàn thành</option>
+                    </select>
+                </div>
+
+                <div class="form-message" id="formMessage"></div>
+
+                <div class="form-actions">
+                    <button type="button" class="cancel-button" id="cancelButton">Hủy</button>
+                    <button type="submit" class="save-button" id="saveButton">Lưu đăng ký</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/portal-shell.js"></script>
+    <script src="/js/enrollments.js"></script>
+</body>
+</html>

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý học phần mở | NTU</title>
+    <link rel="stylesheet" href="/css/common.css">
+    <link rel="stylesheet" href="/css/course-offerings.css">
+</head>
+<body>
+    <div class="page">
+        <main class="content">
+            <div class="page-heading">
+                <div>
+                    <div class="heading-label">ĐÀO TẠO</div>
+                    <h1>Quản lý học phần mở</h1>
+                    <p>Quản lý các học phần được mở theo học kỳ, lớp học và giảng viên phụ trách.</p>
+                </div>
+
+                <button class="add-button" id="addCourseButton">
+                    <span>＋</span>
+                    Thêm học phần
+                </button>
+            </div>
+
+            <div class="message" id="pageMessage"></div>
+
+            <section class="statistics">
+                <div class="stat-card">
+                    <div class="stat-icon blue">▤</div>
+                    <div>
+                        <span>Tổng học phần</span>
+                        <strong id="totalCourses">0</strong>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon green">✓</div>
+                    <div>
+                        <span>Đang mở</span>
+                        <strong id="openCourses">0</strong>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon orange">Ⅱ</div>
+                    <div>
+                        <span>Đã đóng</span>
+                        <strong id="closedCourses">0</strong>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon purple">▣</div>
+                    <div>
+                        <span>Đã hoàn thành</span>
+                        <strong id="completedCourses">0</strong>
+                    </div>
+                </div>
+            </section>
+
+            <section class="filter-card">
+                <div class="filter-heading">
+                    <div>
+                        <h2>Danh sách học phần</h2>
+                        <p>Tìm kiếm và lọc học phần theo thông tin đào tạo</p>
+                    </div>
+                </div>
+
+                <div class="filter-grid">
+                    <div class="form-group keyword-group">
+                        <label for="keyword">Từ khóa</label>
+                        <input type="text" id="keyword" placeholder="Nhập mã học phần...">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="semesterFilter">Học kỳ</label>
+                        <select id="semesterFilter">
+                            <option value="">Tất cả học kỳ</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="classFilter">Lớp học</label>
+                        <select id="classFilter">
+                            <option value="">Tất cả lớp học</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="teacherFilter">Giảng viên</label>
+                        <select id="teacherFilter">
+                            <option value="">Tất cả giảng viên</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="statusFilter">Trạng thái</label>
+                        <select id="statusFilter">
+                            <option value="">Tất cả trạng thái</option>
+                            <option value="Open">Đang mở</option>
+                            <option value="Closed">Đã đóng</option>
+                            <option value="Completed">Đã hoàn thành</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-actions">
+                        <button class="search-button" id="searchButton">Tìm kiếm</button>
+                        <button class="reset-button" id="resetButton">Đặt lại</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="table-card">
+                <div class="table-top">
+                    <div>
+                        <h2>Danh sách học phần mở</h2>
+                        <p id="tableDescription">Đang tải dữ liệu...</p>
+                    </div>
+                    <div class="table-total" id="tableTotal">0 học phần</div>
+                </div>
+
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>STT</th>
+                                <th>Mã học phần</th>
+                                <th>Môn học</th>
+                                <th>Học kỳ</th>
+                                <th>Lớp học</th>
+                                <th>Giảng viên</th>
+                                <th>Sĩ số tối đa</th>
+                                <th>Trạng thái</th>
+                                <th class="action-column">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="courseTableBody">
+                            <tr>
+                                <td colspan="9" class="loading-cell">Đang tải dữ liệu...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="pagination">
+                    <span id="paginationInfo">Trang 1</span>
+                    <div class="pagination-controls">
+                        <button id="previousPage" disabled>Trước</button>
+                        <span id="currentPage">1</span>
+                        <button id="nextPage" disabled>Tiếp</button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div class="modal" id="courseModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <span class="modal-eyebrow">QUẢN LÝ ĐÀO TẠO</span>
+                    <h2 id="modalTitle">Thêm học phần mới</h2>
+                    <p>Nhập thông tin học phần và lịch học</p>
+                </div>
+                <button class="close-button" id="closeModalButton" type="button">×</button>
+            </div>
+
+            <form id="courseForm">
+                <div class="form-section-title">Thông tin học phần</div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="courseCode">Mã học phần <span>*</span></label>
+                        <input type="text" id="courseCode" required maxlength="30" placeholder="VD: LTCB_HK1_2026">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="subjectId">Môn học <span>*</span></label>
+                        <select id="subjectId" required>
+                            <option value="">Chọn môn học</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="semesterId">Học kỳ <span>*</span></label>
+                        <select id="semesterId" required>
+                            <option value="">Chọn học kỳ</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="classId">Lớp học <span>*</span></label>
+                        <select id="classId" required>
+                            <option value="">Chọn lớp học</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="teacherId">Giảng viên phụ trách <span>*</span></label>
+                        <select id="teacherId" required>
+                            <option value="">Chọn giảng viên</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="maxStudents">Sĩ số tối đa <span>*</span></label>
+                        <input type="number" id="maxStudents" min="1" max="500" value="50" required>
+                    </div>
+
+                    <div class="form-group" id="statusGroup">
+                        <label for="courseStatus">Trạng thái</label>
+                        <select id="courseStatus">
+                            <option value="Open">Đang mở</option>
+                            <option value="Closed">Đã đóng</option>
+                            <option value="Completed">Đã hoàn thành</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="schedule-heading">
+                    <div>
+                        <div class="form-section-title">Lịch học</div>
+                        <p>Có thể thêm nhiều buổi học cho một học phần</p>
+                    </div>
+                    <button type="button" class="add-schedule-button" id="addScheduleButton">＋ Thêm lịch</button>
+                </div>
+
+                <div id="scheduleList" class="schedule-list"></div>
+
+                <div class="form-message" id="formMessage"></div>
+
+                <div class="form-actions">
+                    <button type="button" class="cancel-button" id="cancelButton">Hủy</button>
+                    <button type="submit" class="save-button" id="saveButton">Lưu học phần</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/portal-shell.js"></script>
+    <script src="/js/course-offerings.js"></script>
+</body>
+</html>

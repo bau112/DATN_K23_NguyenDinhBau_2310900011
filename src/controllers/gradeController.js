@@ -71,6 +71,21 @@ const validateReferences = async (studentId, courseOfferingId) => {
     if (!enrollment) {
         throw new Error('Sinh vien chua dang ky hoc phan nay');
     }
+
+    return courseOffering;
+};
+
+const checkTeacherCourse = async (req, courseOfferingId) => {
+    if (req.user.role !== 'Teacher') return true;
+
+    if (!mongoose.Types.ObjectId.isValid(courseOfferingId)) {
+        return false;
+    }
+
+    return Boolean(await CourseOffering.exists({
+        _id: courseOfferingId,
+        teacherId: req.user._id
+    }));
 };
 
 const populateGrade = (query) => {
@@ -100,8 +115,19 @@ const getGrades = async (req, res) => {
         const filter = {};
 
         if (studentId) filter.studentId = studentId;
-        if (courseOfferingId) filter.courseOfferingId = courseOfferingId;
         if (result) filter.result = result;
+
+        if (req.user.role === 'Teacher') {
+            const teacherCourses = await CourseOffering.find({
+                teacherId: req.user._id
+            }).distinct('_id');
+
+            filter.courseOfferingId = courseOfferingId
+                ? { $in: teacherCourses.filter(id => id.toString() === courseOfferingId) }
+                : { $in: teacherCourses };
+        } else if (courseOfferingId) {
+            filter.courseOfferingId = courseOfferingId;
+        }
 
         const currentPage = Math.max(1, Number(page) || 1);
         const pageSize = Math.min(100, Math.max(1, Number(limit) || 10));
@@ -174,9 +200,17 @@ const getGradeById = async (req, res) => {
             });
         }
 
-        const grade = await populateGrade(
-            Grade.findById(req.params.id)
-        );
+        const filter = { _id: req.params.id };
+
+        if (req.user.role === 'Teacher') {
+            const teacherCourses = await CourseOffering.find({
+                teacherId: req.user._id
+            }).distinct('_id');
+
+            filter.courseOfferingId = { $in: teacherCourses };
+        }
+
+        const grade = await populateGrade(Grade.findOne(filter));
 
         if (!grade) {
             return res.status(404).json({
@@ -210,6 +244,13 @@ const createGrade = async (req, res) => {
             return res.status(400).json({
                 success: false,
                 message: 'Vui long cung cap sinh vien, hoc phan va cac thanh phan diem'
+            });
+        }
+
+        if (!await checkTeacherCourse(req, courseOfferingId)) {
+            return res.status(403).json({
+                success: false,
+                message: 'Ban khong duoc phan cong giang day hoc phan nay'
             });
         }
 
@@ -288,12 +329,26 @@ const updateGrade = async (req, res) => {
             });
         }
 
+        if (!await checkTeacherCourse(req, grade.courseOfferingId)) {
+            return res.status(403).json({
+                success: false,
+                message: 'Ban khong duoc phan cong giang day hoc phan nay'
+            });
+        }
+
         const allowedFields = ['studentId', 'courseOfferingId', 'components'];
 
         for (const field of allowedFields) {
             if (req.body[field] !== undefined) {
                 grade[field] = req.body[field];
             }
+        }
+
+        if (!await checkTeacherCourse(req, grade.courseOfferingId)) {
+            return res.status(403).json({
+                success: false,
+                message: 'Ban khong duoc phan cong giang day hoc phan nay'
+            });
         }
 
         if (!Array.isArray(grade.components) || grade.components.length === 0) {

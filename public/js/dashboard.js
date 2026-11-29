@@ -1,5 +1,4 @@
-﻿
-const token = localStorage.getItem('token');
+﻿const token = localStorage.getItem('token');
 
 function setText(id, value) {
     const element = document.getElementById(id);
@@ -76,6 +75,7 @@ function setupDate() {
     });
 }
 
+
 function renderMenu(user) {
     const menu = document.querySelector('.sidebar-nav');
 
@@ -84,66 +84,87 @@ function renderMenu(user) {
     const menus = {
         Admin: [
             ['⌂', 'Tổng quan', '/dashboard.html'],
-            ['♙', 'Sinh viên', '/students.html'],
-            ['▦', 'Lớp học', '/classes.html'],
-            ['▤', 'Môn học', '#'],
-            ['▣', 'Học kỳ', '#'],
-            ['▧', 'Học phần', '#'],
-            ['＋', 'Đăng ký học phần', '#'],
-            ['▨', 'Quản lý điểm', '#'],
-            ['◷', 'Điểm danh', '#']
+            ['♙', 'Quản lý sinh viên', '/students.html'],
+            ['▦', 'Quản lý lớp học', '/classes.html'],
+            ['♟', 'Quản lý giảng viên', '/teachers.html'],
+            ['▤', 'Quản lý môn học', '/subjects.html'],
+            ['▧', 'Quản lý học kỳ', '/semesters.html'],
+            ['▣', 'Lớp học phần', '/course-offerings.html'],
+            ['＋', 'Đăng ký học phần', '/enrollments.html'],
+            ['▥', 'Quản lý điểm', '/admin-grades.html'],
+            ['◷', 'Quản lý điểm danh', '/admin-attendance.html']
         ],
-        Teacher: [
-            ['⌂', 'Tổng quan', '/dashboard.html'],
-            ['♙', 'Sinh viên', '#'],
-            ['▧', 'Học phần giảng dạy', '#'],
-            ['▨', 'Quản lý điểm', '#'],
-            ['◷', 'Điểm danh', '#']
-        ],
+        
+
+Teacher: [
+    ['⌂', 'Tổng quan', '/dashboard.html'],
+    ['♙', 'Sinh viên', '/students.html'],
+    ['▧', 'Học phần giảng dạy', '/teacher-courses.html'],
+    ['▨', 'Quản lý điểm', '/teacher-grades.html'],
+    ['◷', 'Điểm danh', '/teacher-attendance.html']
+],
+
         Student: [
-            ['⌂', 'Tổng quan', '/dashboard.html'],
-            ['♙', 'Thông tin cá nhân', '/profile.html'],
-            ['▧', 'Học phần của tôi', '#myEnrollments'],
-            ['▨', 'Kết quả học tập', '/grades.html'],
-            ['◷', 'Lịch sử điểm danh', '#myAttendance']
+            ['♙', 'Thông tin sinh viên', '/profile.html'],
+            ['▤', 'Chương trình đào tạo', '/curriculum.html'],
+            ['▨', 'Điểm học tập', '/grades.html'],
+            ['★', 'Điểm rèn luyện', '/conduct-scores.html'],
+            ['▦', 'Lịch học', '/schedule.html'],
+            ['◷', 'Lịch thi', '/exam-schedule.html'],
+            ['＋', 'Đăng ký học', '/course-registration.html'],
+            ['₫', 'Xem học phí', '/tuition.html'],
+            ['⚑', 'Cảnh báo học vụ', '/academic-warnings.html'],
+            ['✉', 'Phản hồi với nhà trường', '/feedback.html']
         ]
     };
 
     const items = menus[user.role];
 
     if (!items) {
-        menu.innerHTML = '<p class="nav-caption">Vai trò chưa được hỗ trợ</p>';
+        menu.innerHTML = '<p class="nav-caption ntu-nav-label">Vai trò chưa được hỗ trợ</p>';
         return;
     }
 
+    const currentPath = window.location.pathname.replace(/\/$/, '') || '/';
+    const studentRole = user.role === 'Student';
+
     menu.innerHTML = `
-        ${items.map((item, index) => {
+        <p class="nav-caption ntu-nav-label">
+            ${studentRole
+                ? 'CỔNG THÔNG TIN SINH VIÊN'
+                : user.role === 'Admin'
+                    ? 'TỔNG QUAN'
+                    : 'CHỨC NĂNG'}
+        </p>
+
+        ${items.map(item => {
             const disabled = item[2] === '#';
+            const itemPath = item[2].split('#')[0].replace(/\/$/, '') || '/';
+            const active = !disabled && itemPath === currentPath;
 
             return `
-                ${index === 1
-                    ? `<p class="nav-caption">${user.role === 'Admin' ? 'QUẢN LÝ ĐÀO TẠO' : 'CHỨC NĂNG'}</p>`
-                    : ''}
                 <a href="${item[2]}"
-                   class="nav-link ${index === 0 ? 'active' : ''}"
+                   class="nav-link ntu-nav-link ${active ? 'active' : ''}"
                    ${disabled ? 'data-disabled="true"' : ''}>
-                    <span class="nav-icon">${item[0]}</span>
-                    <span>${item[1]}</span>
+                    <span class="nav-icon ntu-nav-icon">${item[0]}</span>
+                    <span class="ntu-nav-text">${item[1]}</span>
                     ${disabled ? '<span class="nav-soon">Sau</span>' : ''}
                 </a>
             `;
         }).join('')}
 
         ${user.role === 'Admin' ? `
-            <p class="nav-caption system-caption">HỆ THỐNG</p>
-            <a href="#" class="nav-link" data-disabled="true">
-                <span class="nav-icon">⚙</span>
-                <span>Cài đặt</span>
+            <p class="nav-caption ntu-nav-label system-caption">HỆ THỐNG</p>
+
+            <a href="#" class="nav-link ntu-nav-link" data-disabled="true">
+                <span class="nav-icon ntu-nav-icon">⚙</span>
+                <span class="ntu-nav-text">Cài đặt</span>
                 <span class="nav-soon">Sau</span>
             </a>
-            <a href="#" class="nav-link" data-disabled="true">
-                <span class="nav-icon">▥</span>
-                <span>Báo cáo thống kê</span>
+
+            <a href="#" class="nav-link ntu-nav-link" data-disabled="true">
+                <span class="nav-icon ntu-nav-icon">▥</span>
+                <span class="ntu-nav-text">Báo cáo thống kê</span>
                 <span class="nav-soon">Sau</span>
             </a>
         ` : ''}
@@ -310,8 +331,7 @@ function renderAdminDashboard() {
                 </div>
             </article>
         </section>
-
-        <section class="bottom-grid">
+                <section class="bottom-grid">
             <article class="panel shortcuts-panel">
                 <div class="panel-heading">
                     <div>
@@ -602,16 +622,17 @@ async function loadStudentData(user) {
         const raw = profileResponse.value.data || {};
         const student = raw.student || raw.profile || raw;
 
+        const classInfo = student.classId || student.class || {};
+
         setText(
             'studentCode',
             student.studentCode || student.studentId || user.studentId || 'Chưa có'
         );
 
-        const classInfo = student.class || {};
-
         setText(
             'studentClass',
-            classInfo.className || student.className || student.classCode || 'Chưa cập nhật'
+            classInfo.classCode || classInfo.className ||
+            student.className || student.classCode || 'Chưa cập nhật'
         );
     } else {
         console.error('Lỗi tải hồ sơ:', profileResponse.reason);
@@ -631,12 +652,10 @@ async function loadStudentData(user) {
         renderStudentGrades(grades);
     } else {
         console.error('Lỗi tải điểm:', gradesResponse.reason);
-
         setText('gradeCount', '—');
         setText('averageScore', '—');
 
         const container = document.getElementById('recentGrades');
-
         if (container) {
             container.innerHTML = '<p>Không tải được kết quả học tập.</p>';
         }
@@ -656,7 +675,6 @@ async function loadStudentData(user) {
         console.error('Lỗi tải học phần:', enrollmentsResponse.reason);
 
         const container = document.getElementById('enrollmentList');
-
         if (container) {
             container.innerHTML = '<p>Không tải được danh sách học phần.</p>';
         }
@@ -678,7 +696,6 @@ async function loadStudentData(user) {
         console.error('Lỗi tải điểm danh:', attendanceResponse.reason);
 
         const container = document.getElementById('attendanceList');
-
         if (container) {
             container.innerHTML = '<p>Không tải được lịch sử điểm danh.</p>';
         }
@@ -930,7 +947,6 @@ function renderStudentAttendance(attendances) {
         `;
     }).join('');
 }
-
 function renderTeacherDashboard(user) {
     const content = document.getElementById('dashboardContent');
 
@@ -1125,26 +1141,54 @@ function setupQuickSearch() {
 }
 
 function setupMobileMenu() {
+    const shell = document.querySelector('.ntu-shell');
     const sidebar = document.getElementById('sidebar');
     const backdrop = document.getElementById('sidebarBackdrop');
     const menuButton = document.getElementById('mobileMenuButton');
 
-    if (!sidebar || !backdrop || !menuButton) return;
+    if (!shell || !sidebar || !backdrop || !menuButton) return;
 
     function closeMenu() {
-        sidebar.classList.remove('open');
-        backdrop.classList.remove('show');
+        shell.classList.remove('ntu-menu-open');
+        menuButton.setAttribute('aria-expanded', 'false');
+        menuButton.setAttribute('aria-label', 'Mở menu');
     }
 
+    function openMenu() {
+        shell.classList.add('ntu-menu-open');
+        menuButton.setAttribute('aria-expanded', 'true');
+        menuButton.setAttribute('aria-label', 'Đóng menu');
+    }
+
+    menuButton.setAttribute('aria-expanded', 'false');
+    menuButton.setAttribute('aria-label', 'Mở menu');
+
     menuButton.addEventListener('click', () => {
-        sidebar.classList.toggle('open');
-        backdrop.classList.toggle('show');
+        if (shell.classList.contains('ntu-menu-open')) {
+            closeMenu();
+        } else {
+            openMenu();
+        }
     });
 
     backdrop.addEventListener('click', closeMenu);
 
     sidebar.addEventListener('click', event => {
-        if (event.target.closest('.nav-link')) closeMenu();
+        if (event.target.closest('.nav-link')) {
+            closeMenu();
+        }
+    });
+
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            closeMenu();
+        }
+    });
+
+    window.addEventListener('resize', () => {
+        if (window.innerWidth > 900) {
+            closeMenu();
+        }
     });
 }
 

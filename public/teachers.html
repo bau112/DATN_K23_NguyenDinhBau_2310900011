@@ -1,0 +1,220 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý giảng viên - NTU</title>
+    <link rel="stylesheet" href="/css/common.css">
+    <link rel="stylesheet" href="/css/teachers.css">
+</head>
+<body>
+    <div class="page">
+        <main class="content">
+            <section class="page-heading">
+                <div class="heading-info">
+                    <span class="heading-label">NHÂN SỰ ĐÀO TẠO</span>
+                    <h1>Quản lý giảng viên</h1>
+                    <p>Quản lý tài khoản và thông tin giảng viên trong hệ thống.</p>
+                </div>
+            </section>
+
+            <div id="message" class="message"></div>
+
+            <section class="statistics">
+                <article class="stat-card">
+                    <span class="stat-icon blue">♟</span>
+                    <div>
+                        <p>Tổng giảng viên</p>
+                        <strong id="totalTeachers">0</strong>
+                    </div>
+                </article>
+
+                <article class="stat-card">
+                    <span class="stat-icon green">✓</span>
+                    <div>
+                        <p>Đang hoạt động</p>
+                        <strong id="activeTeachers">0</strong>
+                    </div>
+                </article>
+
+                <article class="stat-card">
+                    <span class="stat-icon red">⊘</span>
+                    <div>
+                        <p>Ngừng hoạt động / Khóa</p>
+                        <strong id="inactiveTeachers">0</strong>
+                    </div>
+                </article>
+            </section>
+
+            <section class="toolbar">
+                <div class="search-group">
+                    <span class="search-icon">⌕</span>
+                    <input
+                        type="text"
+                        id="keywordInput"
+                        placeholder="Tìm theo họ tên, tài khoản hoặc email..."
+                    >
+                </div>
+
+                <select id="statusFilter">
+                    <option value="">Tất cả trạng thái</option>
+                    <option value="Active">Đang hoạt động</option>
+                    <option value="Inactive">Ngừng hoạt động</option>
+                    <option value="Locked">Đã khóa</option>
+                </select>
+
+                <button type="button" class="search-button" id="searchButton">
+                    Tìm kiếm
+                </button>
+
+                <button type="button" class="secondary-button" id="resetButton">
+                    Làm mới
+                </button>
+
+                <button type="button" class="add-button" id="addTeacherButton">
+                    <span>＋</span> Thêm giảng viên
+                </button>
+            </section>
+
+            <section class="table-card">
+                <div class="table-heading">
+                    <div>
+                        <h2>Danh sách giảng viên</h2>
+                        <p>Thông tin tài khoản giảng viên trong hệ thống NTU</p>
+                    </div>
+
+                    <span class="table-indicator">
+                        <span class="indicator-dot"></span>
+                        Dữ liệu hệ thống
+                    </span>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th class="col-index">STT</th>
+                                <th>HỌ VÀ TÊN</th>
+                                <th>TÊN ĐĂNG NHẬP</th>
+                                <th>EMAIL</th>
+                                <th>HỌC PHẦN PHỤ TRÁCH</th>
+                                <th>TRẠNG THÁI</th>
+                                <th class="col-action">THAO TÁC</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="teacherTableBody">
+                            <tr>
+                                <td colspan="7" class="loading-cell">
+                                    Đang tải dữ liệu...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="table-footer">
+                    <span id="totalText">Tổng số: 0 giảng viên</span>
+
+                    <div class="pagination-controls">
+                        <button type="button" id="previousButton" disabled>‹</button>
+                        <span id="pageInfo">Trang 1 / 1</span>
+                        <button type="button" id="nextButton" disabled>›</button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div class="modal" id="teacherModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <span class="modal-eyebrow">THÔNG TIN NHÂN SỰ</span>
+                    <h2 id="modalTitle">Thêm giảng viên</h2>
+                    <p>Nhập thông tin tài khoản giảng viên.</p>
+                </div>
+
+                <button type="button" class="close-button" id="closeModalButton">×</button>
+            </div>
+
+            <form id="teacherForm">
+                <input type="hidden" id="teacherId">
+
+                <div class="form-section-title">Thông tin giảng viên</div>
+
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label for="fullName">Họ và tên <span>*</span></label>
+                        <input
+                            type="text"
+                            id="fullName"
+                            placeholder="Nhập họ và tên giảng viên"
+                            maxlength="100"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="username">Tên đăng nhập <span>*</span></label>
+                        <input
+                            type="text"
+                            id="username"
+                            placeholder="Nhập tên đăng nhập"
+                            maxlength="50"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email">Email <span>*</span></label>
+                        <input
+                            type="email"
+                            id="email"
+                            placeholder="example@ntu.edu.vn"
+                            maxlength="150"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="password">Mật khẩu</label>
+                        <input
+                            type="password"
+                            id="password"
+                            placeholder="Nhập mật khẩu (tối thiểu 8 ký tự)"
+                            minlength="8"
+                        >
+                        <small id="passwordHint">Bắt buộc khi tạo tài khoản mới.</small>
+                    </div>
+
+                    <div class="form-group full-width" id="statusGroup" hidden>
+                        <label for="teacherStatus">Trạng thái tài khoản</label>
+                        <select id="teacherStatus">
+                            <option value="Active">Đang hoạt động</option>
+                            <option value="Inactive">Ngừng hoạt động</option>
+                            <option value="Locked">Đã khóa</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="formMessage" class="form-message"></div>
+
+                <div class="form-actions">
+                    <button type="button" class="cancel-button" id="cancelButton">
+                        Hủy
+                    </button>
+
+                    <button type="submit" class="save-button" id="saveTeacherButton">
+                        Lưu thông tin
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/portal-shell.js"></script>
+    <script src="/js/teachers.js"></script>
+</body>
+</html>

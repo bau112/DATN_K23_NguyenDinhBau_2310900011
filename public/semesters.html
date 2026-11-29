@@ -1,0 +1,197 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý học kỳ - NTU</title>
+    <link rel="stylesheet" href="/css/common.css">
+    <link rel="stylesheet" href="/css/semesters.css">
+</head>
+<body>
+    <div class="page">
+        <main class="content">
+            <section class="page-heading">
+                <div class="heading-info">
+                    <span class="heading-label">QUẢN LÝ ĐÀO TẠO</span>
+                    <h1>Quản lý học kỳ</h1>
+                    <p>Quản lý thời gian và trạng thái các học kỳ trong năm học.</p>
+                </div>
+            </section>
+
+            <div id="message" class="message" role="alert"></div>
+
+            <section class="semester-summary">
+                <div class="summary-item">
+                    <div class="summary-icon total-icon">▤</div>
+                    <div>
+                        <span>Tổng số học kỳ</span>
+                        <strong id="totalSemesters">0</strong>
+                    </div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-icon ongoing-icon">✓</div>
+                    <div>
+                        <span>Đang diễn ra</span>
+                        <strong id="ongoingSemesters">0</strong>
+                    </div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-icon upcoming-icon">◷</div>
+                    <div>
+                        <span>Sắp diễn ra</span>
+                        <strong id="upcomingSemesters">0</strong>
+                    </div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-icon completed-icon">Ⅱ</div>
+                    <div>
+                        <span>Đã kết thúc</span>
+                        <strong id="completedSemesters">0</strong>
+                    </div>
+                </div>
+            </section>
+
+            <section class="toolbar">
+                <div class="search-group">
+                    <span class="search-icon">⌕</span>
+                    <input
+                        type="text"
+                        id="keywordInput"
+                        placeholder="Tìm theo mã hoặc tên học kỳ..."
+                        autocomplete="off"
+                    >
+                </div>
+
+                <select id="academicYearFilter" aria-label="Lọc năm học">
+                    <option value="">Tất cả năm học</option>
+                </select>
+
+                <select id="statusFilter" aria-label="Lọc trạng thái">
+                    <option value="">Tất cả trạng thái</option>
+                    <option value="Upcoming">Sắp diễn ra</option>
+                    <option value="Ongoing">Đang diễn ra</option>
+                    <option value="Completed">Đã kết thúc</option>
+                </select>
+
+                <button type="button" class="search-button" id="searchButton">Tìm kiếm</button>
+                <button type="button" class="secondary-button" id="resetButton">Đặt lại</button>
+                <button type="button" class="add-button" id="addSemesterButton">
+                    <span>＋</span> Thêm học kỳ
+                </button>
+            </section>
+
+            <section class="table-card">
+                <div class="table-heading">
+                    <div>
+                        <h2>Danh sách học kỳ</h2>
+                        <p>Thông tin các học kỳ được quản lý trong hệ thống</p>
+                    </div>
+                    <span class="table-indicator">
+                        <span></span> Dữ liệu hệ thống
+                    </span>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th class="col-index">STT</th>
+                                <th>MÃ HỌC KỲ</th>
+                                <th>TÊN HỌC KỲ</th>
+                                <th>NĂM HỌC</th>
+                                <th>NGÀY BẮT ĐẦU</th>
+                                <th>NGÀY KẾT THÚC</th>
+                                <th>TRẠNG THÁI</th>
+                                <th class="col-actions">THAO TÁC</th>
+                            </tr>
+                        </thead>
+                        <tbody id="semesterTableBody">
+                            <tr>
+                                <td colspan="8" class="loading-cell">Đang tải dữ liệu...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="table-footer">
+                    <span id="totalText">Đang tải dữ liệu...</span>
+                    <div class="pagination-controls">
+                        <button type="button" id="previousButton" disabled>Trước</button>
+                        <span id="pageInfo">Trang 1 / 1</span>
+                        <button type="button" id="nextButton" disabled>Tiếp</button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div class="modal" id="semesterModal">
+        <div class="modal-overlay" id="modalOverlay"></div>
+
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <span class="modal-eyebrow">THÔNG TIN ĐÀO TẠO</span>
+                    <h2 id="modalTitle">Thêm học kỳ</h2>
+                    <p>Nhập đầy đủ thông tin học kỳ bên dưới.</p>
+                </div>
+                <button type="button" class="close-button" id="closeModalButton" aria-label="Đóng">×</button>
+            </div>
+
+            <form id="semesterForm">
+                <div class="form-section-title">Thông tin học kỳ</div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="semesterCode">Mã học kỳ <span>*</span></label>
+                        <input type="text" id="semesterCode" name="semesterCode"
+                            placeholder="Ví dụ: HK1_2026" maxlength="30" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="semesterName">Tên học kỳ <span>*</span></label>
+                        <input type="text" id="semesterName" name="semesterName"
+                            placeholder="Ví dụ: Học kỳ 1 năm học 2026-2027" maxlength="150" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="academicYear">Năm học <span>*</span></label>
+                        <input type="text" id="academicYear" name="academicYear"
+                            placeholder="Ví dụ: 2026-2027" maxlength="30" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="semesterStatus">Trạng thái</label>
+                        <select id="semesterStatus" name="status">
+                            <option value="Upcoming">Sắp diễn ra</option>
+                            <option value="Ongoing">Đang diễn ra</option>
+                            <option value="Completed">Đã kết thúc</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="startDate">Ngày bắt đầu <span>*</span></label>
+                        <input type="date" id="startDate" name="startDate" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="endDate">Ngày kết thúc <span>*</span></label>
+                        <input type="date" id="endDate" name="endDate" required>
+                    </div>
+                </div>
+
+                <div id="formMessage" class="form-message" role="alert"></div>
+
+                <div class="form-actions">
+                    <button type="button" class="cancel-button" id="cancelButton">Hủy</button>
+                    <button type="submit" class="save-button" id="saveSemesterButton">Lưu thông tin</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/portal-shell.js"></script>
+    <script src="/js/semesters.js"></script>
+</body>
+</html>

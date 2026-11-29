@@ -1,10 +1,6 @@
 
 const token = localStorage.getItem('token');
 
-if (!token) {
-    window.location.replace('/login.html');
-}
-
 let currentPage = 1;
 const pageSize = 10;
 let totalPages = 1;
@@ -23,7 +19,36 @@ const departmentInput = document.getElementById('department');
 const academicYearInput = document.getElementById('academicYear');
 const statusInput = document.getElementById('status');
 
+function getElement(id) {
+    return document.getElementById(id);
+}
+
+function setText(id, value) {
+    const element = getElement(id);
+    if (element) element.textContent = value;
+}
+
+function setDisabled(id, value) {
+    const element = getElement(id);
+    if (element) element.disabled = value;
+}
+
+function escapeHTML(value) {
+    return String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    })[character]);
+}
+
 async function apiRequest(url, options = {}) {
+    if (!token) {
+        window.location.replace('/login.html');
+        throw new Error('Bạn chưa đăng nhập');
+    }
+
     const response = await fetch(url, {
         ...options,
         headers: {
@@ -50,20 +75,65 @@ async function apiRequest(url, options = {}) {
 }
 
 function showMessage(text, type = 'error') {
+    if (!message) {
+        console.log(text);
+        return;
+    }
+
     message.textContent = text;
-    message.className = type === 'success' ? 'message success' : 'message';
+    message.className = type === 'success'
+        ? 'message success'
+        : 'message';
 }
 
 function clearMessage() {
+    if (!message) return;
+
     message.textContent = '';
     message.className = 'message';
 }
 
 function showFormMessage(text, type = 'error') {
+    if (!formMessage) return;
+
     formMessage.textContent = text;
     formMessage.className = type === 'success'
         ? 'form-message success'
         : 'form-message';
+}
+
+function checkRequiredElements() {
+    const required = [
+        classTableBody,
+        classModal,
+        classForm,
+        classCodeInput,
+        classNameInput,
+        departmentInput,
+        academicYearInput,
+        statusInput,
+        getElement('keywordInput'),
+        getElement('statusFilter'),
+        getElement('addClassButton'),
+        getElement('searchButton'),
+        getElement('resetButton'),
+        getElement('previousButton'),
+        getElement('nextButton'),
+        getElement('closeModalButton'),
+        getElement('cancelButton'),
+        getElement('saveClassButton')
+    ];
+
+    const missing = required.some(element => !element);
+
+    if (missing) {
+        console.error(
+            'Classes: Thiếu phần tử HTML cần thiết. Hãy kiểm tra ID trong classes.html.'
+        );
+        return false;
+    }
+
+    return true;
 }
 
 async function loadUser() {
@@ -75,13 +145,19 @@ async function loadUser() {
             throw new Error('Không lấy được thông tin tài khoản');
         }
 
-        document.getElementById('userName').textContent =
-            currentUser.fullName || currentUser.username || 'Người dùng';
+        const userNameElement = getElement('userName');
+
+        if (userNameElement) {
+            userNameElement.textContent =
+                currentUser.fullName || currentUser.username || 'Người dùng';
+        }
 
         const isAdmin = currentUser.role === 'Admin';
+        const addButton = getElement('addClassButton');
 
-        document.getElementById('addClassButton').style.display =
-            isAdmin ? '' : 'none';
+        if (addButton) {
+            addButton.style.display = isAdmin ? '' : 'none';
+        }
 
         document.querySelectorAll('.edit-button, .delete-button')
             .forEach(button => {
@@ -90,16 +166,22 @@ async function loadUser() {
 
         await loadClasses();
     } catch (error) {
+        console.error('Lỗi tải thông tin tài khoản:', error);
         showMessage(error.message);
     }
 }
 
 async function loadClasses() {
+    if (!classTableBody) return;
+
     try {
         clearMessage();
 
-        const keyword = document.getElementById('keywordInput').value.trim();
-        const status = document.getElementById('statusFilter').value;
+        const keywordInput = getElement('keywordInput');
+        const statusFilter = getElement('statusFilter');
+
+        const keyword = keywordInput ? keywordInput.value.trim() : '';
+        const status = statusFilter ? statusFilter.value : '';
 
         const params = new URLSearchParams({
             page: currentPage,
@@ -114,23 +196,30 @@ async function loadClasses() {
         const classes = result.data || [];
         totalPages = Math.max(1, result.totalPages || 1);
 
-        renderClasses(classes, result.total || 0);
+        renderClasses(classes);
         updatePagination(result.total || 0);
     } catch (error) {
         classTableBody.innerHTML = `
             <tr>
-                <td colspan="8" class="empty">${escapeHTML(error.message)}</td>
+                <td colspan="8" class="empty">
+                    ${escapeHTML(error.message)}
+                </td>
             </tr>
         `;
+
         showMessage(error.message);
     }
 }
 
-function renderClasses(classes, total) {
+function renderClasses(classes) {
+    if (!classTableBody) return;
+
     if (!classes.length) {
         classTableBody.innerHTML = `
             <tr>
-                <td colspan="8" class="empty">Không có lớp học nào</td>
+                <td colspan="8" class="empty">
+                    Không có lớp học nào
+                </td>
             </tr>
         `;
         return;
@@ -140,7 +229,9 @@ function renderClasses(classes, total) {
 
     classTableBody.innerHTML = classes.map((item, index) => {
         const advisor = item.advisorId
-            ? item.advisorId.fullName || item.advisorId.username || 'Chưa có thông tin'
+            ? item.advisorId.fullName ||
+              item.advisorId.username ||
+              'Chưa có thông tin'
             : 'Chưa phân công';
 
         const statusHTML = item.status === 'Active'
@@ -149,8 +240,12 @@ function renderClasses(classes, total) {
 
         const actions = isAdmin
             ? `
-                <button class="edit-button" data-id="${escapeHTML(item._id)}">Sửa</button>
-                <button class="delete-button" data-id="${escapeHTML(item._id)}">Xóa</button>
+                <button class="edit-button" data-id="${escapeHTML(item._id)}" type="button">
+                    Sửa
+                </button>
+                <button class="delete-button" data-id="${escapeHTML(item._id)}" type="button">
+                    Xóa
+                </button>
             `
             : '<span>Không có quyền</span>';
 
@@ -170,27 +265,11 @@ function renderClasses(classes, total) {
 }
 
 function updatePagination(total) {
-    document.getElementById('totalText').textContent =
-        `Tổng số: ${total} lớp học`;
+    setText('totalText', `Tổng số: ${total} lớp học`);
+    setText('pageInfo', `Trang ${currentPage} / ${totalPages}`);
 
-    document.getElementById('pageInfo').textContent =
-        `Trang ${currentPage} / ${totalPages}`;
-
-    document.getElementById('previousButton').disabled =
-        currentPage <= 1;
-
-    document.getElementById('nextButton').disabled =
-        currentPage >= totalPages;
-}
-
-function escapeHTML(value) {
-    return String(value ?? '').replace(/[&<>"']/g, character => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;'
-    })[character]);
+    setDisabled('previousButton', currentPage <= 1);
+    setDisabled('nextButton', currentPage >= totalPages);
 }
 
 function openModal() {
@@ -199,23 +278,30 @@ function openModal() {
         return;
     }
 
+    if (!classModal || !classForm) return;
+
     editingClassId = null;
     classForm.reset();
 
     classCodeInput.disabled = false;
     statusInput.value = 'Active';
 
-    document.getElementById('modalTitle').textContent = 'Thêm lớp học';
-    document.getElementById('saveClassButton').textContent = 'Thêm lớp học';
+    setText('modalTitle', 'Thêm lớp học');
+    setText('saveClassButton', 'Thêm lớp học');
 
     showFormMessage('');
     classModal.classList.add('show');
 }
 
 function closeModal() {
+    if (!classModal || !classForm) return;
+
     classModal.classList.remove('show');
     classForm.reset();
     editingClassId = null;
+
+    if (classCodeInput) classCodeInput.disabled = false;
+
     showFormMessage('');
 }
 
@@ -238,8 +324,8 @@ async function editClass(id) {
         academicYearInput.value = item.academicYear || '';
         statusInput.value = item.status || 'Active';
 
-        document.getElementById('modalTitle').textContent = 'Cập nhật lớp học';
-        document.getElementById('saveClassButton').textContent = 'Lưu thay đổi';
+        setText('modalTitle', 'Cập nhật lớp học');
+        setText('saveClassButton', 'Lưu thay đổi');
 
         showFormMessage('');
         classModal.classList.add('show');
@@ -249,7 +335,9 @@ async function editClass(id) {
 }
 
 async function deleteClass(id) {
-    const confirmed = confirm('Bạn có chắc chắn muốn xóa lớp học này không?');
+    const confirmed = confirm(
+        'Bạn có chắc chắn muốn xóa lớp học này không?'
+    );
 
     if (!confirmed) return;
 
@@ -258,9 +346,15 @@ async function deleteClass(id) {
             method: 'DELETE'
         });
 
-        showMessage(result.message || 'Xóa lớp học thành công', 'success');
+        showMessage(
+            result.message || 'Xóa lớp học thành công',
+            'success'
+        );
 
-        if (classTableBody.querySelectorAll('tr').length === 1 && currentPage > 1) {
+        if (
+            classTableBody.querySelectorAll('tr').length === 1 &&
+            currentPage > 1
+        ) {
             currentPage--;
         }
 
@@ -270,7 +364,7 @@ async function deleteClass(id) {
     }
 }
 
-classForm.addEventListener('submit', async event => {
+async function saveClass(event) {
     event.preventDefault();
 
     if (!currentUser || currentUser.role !== 'Admin') {
@@ -299,12 +393,21 @@ classForm.addEventListener('submit', async event => {
         return;
     }
 
+    const saveButton = getElement('saveClassButton');
+
     try {
-        const url = editingClassId
+        if (saveButton) {
+            saveButton.disabled = true;
+            saveButton.textContent = 'Đang lưu...';
+        }
+
+        const isEditing = Boolean(editingClassId);
+
+        const url = isEditing
             ? `/api/classes/${editingClassId}`
             : '/api/classes';
 
-        const method = editingClassId ? 'PUT' : 'POST';
+        const method = isEditing ? 'PUT' : 'POST';
 
         const result = await apiRequest(url, {
             method,
@@ -312,10 +415,13 @@ classForm.addEventListener('submit', async event => {
         });
 
         closeModal();
+
         showMessage(
-            result.message || (editingClassId
-                ? 'Cập nhật lớp học thành công'
-                : 'Thêm lớp học thành công'),
+            result.message || (
+                isEditing
+                    ? 'Cập nhật lớp học thành công'
+                    : 'Thêm lớp học thành công'
+            ),
             'success'
         );
 
@@ -323,68 +429,104 @@ classForm.addEventListener('submit', async event => {
         await loadClasses();
     } catch (error) {
         showFormMessage(error.message);
+    } finally {
+        if (saveButton) {
+            saveButton.disabled = false;
+            setText(
+                'saveClassButton',
+                editingClassId ? 'Lưu thay đổi' : 'Thêm lớp học'
+            );
+        }
     }
-});
+}
 
-document.getElementById('addClassButton').addEventListener('click', openModal);
+function initializeEvents() {
+    if (!checkRequiredElements()) return;
 
-document.getElementById('closeModalButton').addEventListener('click', closeModal);
-document.getElementById('cancelButton').addEventListener('click', closeModal);
+    classForm.addEventListener('submit', saveClass);
 
-classModal.addEventListener('click', event => {
-    if (event.target === classModal) closeModal();
-});
+    getElement('addClassButton').addEventListener('click', openModal);
 
-classTableBody.addEventListener('click', event => {
-    const editButton = event.target.closest('.edit-button');
-    const deleteButton = event.target.closest('.delete-button');
+    getElement('closeModalButton').addEventListener('click', closeModal);
+    getElement('cancelButton').addEventListener('click', closeModal);
 
-    if (editButton) editClass(editButton.dataset.id);
-    if (deleteButton) deleteClass(deleteButton.dataset.id);
-});
+    classModal.addEventListener('click', event => {
+        if (event.target === classModal) {
+            closeModal();
+        }
+    });
 
-document.getElementById('searchButton').addEventListener('click', () => {
-    currentPage = 1;
-    loadClasses();
-});
+    classTableBody.addEventListener('click', event => {
+        const editButton = event.target.closest('.edit-button');
+        const deleteButton = event.target.closest('.delete-button');
 
-document.getElementById('keywordInput').addEventListener('keydown', event => {
-    if (event.key === 'Enter') {
+        if (editButton) {
+            editClass(editButton.dataset.id);
+        }
+
+        if (deleteButton) {
+            deleteClass(deleteButton.dataset.id);
+        }
+    });
+
+    getElement('searchButton').addEventListener('click', () => {
         currentPage = 1;
         loadClasses();
-    }
-});
+    });
 
-document.getElementById('statusFilter').addEventListener('change', () => {
-    currentPage = 1;
-    loadClasses();
-});
+    getElement('keywordInput').addEventListener('keydown', event => {
+        if (event.key === 'Enter') {
+            currentPage = 1;
+            loadClasses();
+        }
+    });
 
-document.getElementById('resetButton').addEventListener('click', () => {
-    document.getElementById('keywordInput').value = '';
-    document.getElementById('statusFilter').value = '';
-    currentPage = 1;
-    loadClasses();
-});
-
-document.getElementById('previousButton').addEventListener('click', () => {
-    if (currentPage > 1) {
-        currentPage--;
+    getElement('statusFilter').addEventListener('change', () => {
+        currentPage = 1;
         loadClasses();
-    }
-});
+    });
 
-document.getElementById('nextButton').addEventListener('click', () => {
-    if (currentPage < totalPages) {
-        currentPage++;
+    getElement('resetButton').addEventListener('click', () => {
+        getElement('keywordInput').value = '';
+        getElement('statusFilter').value = '';
+        currentPage = 1;
         loadClasses();
-    }
-});
+    });
 
-document.getElementById('logoutButton').addEventListener('click', () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
+    getElement('previousButton').addEventListener('click', () => {
+        if (currentPage > 1) {
+            currentPage--;
+            loadClasses();
+        }
+    });
+
+    getElement('nextButton').addEventListener('click', () => {
+        if (currentPage < totalPages) {
+            currentPage++;
+            loadClasses();
+        }
+    });
+
+    const logoutButton = getElement('logoutButton');
+
+    if (logoutButton) {
+        logoutButton.addEventListener('click', () => {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.replace('/login.html');
+        });
+    }
+
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && classModal.classList.contains('show')) {
+            closeModal();
+        }
+    });
+}
+
+if (!token) {
     window.location.replace('/login.html');
-});
-
-loadUser();
+} else {
+    initializeEvents();
+    loadUser();
+}
