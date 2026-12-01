@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý điểm danh | NTU</title>
+    <link rel="stylesheet" href="/css/common.css">
+    <link rel="stylesheet" href="/css/admin-attendance.css">
+</head>
+<body>
+    <div class="page">
+        <main class="content">
+            <div class="page-header">
+                <div>
+                    <h1>Quản lý điểm danh</h1>
+                    <p class="page-description">Theo dõi và quản lý tình trạng điểm danh của sinh viên</p>
+                </div>
+                <button type="button" class="primary-button" id="addAttendanceButton">
+                    + Tạo bản ghi điểm danh
+                </button>
+            </div>
+
+            <div id="message" class="message"></div>
+
+            <section class="statistics">
+                <div class="stat-card">
+                    <div class="stat-icon total-icon">▤</div>
+                    <div>
+                        <p>Tổng bản ghi</p>
+                        <h2 id="totalAttendances">0</h2>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon present-icon">✓</div>
+                    <div>
+                        <p>Có mặt</p>
+                        <h2 id="presentAttendances">0</h2>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon absent-icon">×</div>
+                    <div>
+                        <p>Vắng mặt</p>
+                        <h2 id="absentAttendances">0</h2>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon late-icon">◷</div>
+                    <div>
+                        <p>Đi muộn</p>
+                        <h2 id="lateAttendances">0</h2>
+                    </div>
+                </div>
+            </section>
+
+            <section class="filter-card">
+                <div class="section-heading">
+                    <div>
+                        <h2>Bộ lọc điểm danh</h2>
+                        <p>Tìm kiếm bản ghi theo sinh viên, học phần và trạng thái</p>
+                    </div>
+                </div>
+
+                <div class="filter-grid">
+                    <div class="form-group">
+                        <label for="studentFilter">Sinh viên</label>
+                        <select id="studentFilter">
+                            <option value="">Tất cả sinh viên</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="courseFilter">Học phần</label>
+                        <select id="courseFilter">
+                            <option value="">Tất cả học phần</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="attendanceStatusFilter">Trạng thái điểm danh</label>
+                        <select id="attendanceStatusFilter">
+                            <option value="">Tất cả trạng thái</option>
+                            <option value="Present">Có mặt</option>
+                            <option value="Absent">Vắng mặt</option>
+                            <option value="Late">Đi muộn</option>
+                            <option value="Excused">Có phép</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="recognitionStatusFilter">Nhận diện khuôn mặt</label>
+                        <select id="recognitionStatusFilter">
+                            <option value="">Tất cả trạng thái</option>
+                            <option value="Recognized">Đã nhận diện</option>
+                            <option value="NotRecognized">Không nhận diện</option>
+                            <option value="Pending">Chờ xác nhận</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="sessionNumberFilter">Buổi học</label>
+                        <input type="number" id="sessionNumberFilter" min="1" placeholder="Nhập buổi học">
+                    </div>
+                </div>
+
+                <div class="filter-actions">
+                    <button type="button" class="primary-button" id="searchButton">Tìm kiếm</button>
+                    <button type="button" class="secondary-button" id="resetButton">Đặt lại</button>
+                </div>
+            </section>
+
+            <section class="table-card">
+                <div class="section-heading table-heading">
+                    <div>
+                        <h2>Danh sách điểm danh</h2>
+                        <p>Danh sách các bản ghi điểm danh trong hệ thống</p>
+                    </div>
+                    <span id="totalText">Tổng: 0 bản ghi</span>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>STT</th>
+                                <th>Sinh viên</th>
+                                <th>Học phần</th>
+                                <th>Ngày điểm danh</th>
+                                <th>Buổi</th>
+                                <th>Giờ điểm danh</th>
+                                <th>Trạng thái</th>
+                                <th>Nhận diện</th>
+                                <th>Phương thức</th>
+                                <th>Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attendanceTableBody">
+                            <tr>
+                                <td colspan="10" class="empty-cell">Đang tải dữ liệu...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="table-footer">
+                    <span id="pageInfo">Trang 1</span>
+                    <div class="pagination-controls">
+                        <button type="button" id="previousButton" disabled>Trang trước</button>
+                        <button type="button" id="nextButton" disabled>Trang sau</button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div class="modal" id="attendanceModal">
+        <div class="modal-overlay" id="modalOverlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h2 id="modalTitle">Tạo bản ghi điểm danh</h2>
+                    <p>Nhập thông tin điểm danh của sinh viên</p>
+                </div>
+                <button type="button" class="modal-close" id="closeModalButton">×</button>
+            </div>
+
+            <form id="attendanceForm">
+                <input type="hidden" id="attendanceId">
+
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="studentId">Sinh viên <span>*</span></label>
+                        <select id="studentId" required>
+                            <option value="">Chọn sinh viên</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="courseOfferingId">Học phần <span>*</span></label>
+                        <select id="courseOfferingId" required>
+                            <option value="">Chọn học phần</option>
+                        </select>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="sessionDate">Ngày điểm danh <span>*</span></label>
+                            <input type="date" id="sessionDate" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="sessionNumber">Buổi học <span>*</span></label>
+                            <input type="number" id="sessionNumber" min="1" value="1" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="checkInTime">Thời gian điểm danh</label>
+                        <input type="datetime-local" id="checkInTime">
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="attendanceStatus">Trạng thái điểm danh</label>
+                            <select id="attendanceStatus">
+                                <option value="Present">Có mặt</option>
+                                <option value="Absent">Vắng mặt</option>
+                                <option value="Late">Đi muộn</option>
+                                <option value="Excused">Có phép</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="recognitionStatus">Trạng thái nhận diện</label>
+                            <select id="recognitionStatus">
+                                <option value="Pending">Chờ xác nhận</option>
+                                <option value="Recognized">Đã nhận diện</option>
+                                <option value="NotRecognized">Không nhận diện</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="method">Phương thức điểm danh</label>
+                        <select id="method">
+                            <option value="Manual">Thủ công</option>
+                            <option value="FaceRecognition">Nhận diện khuôn mặt</option>
+                        </select>
+                    </div>
+
+                    <div id="formMessage" class="form-message"></div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="secondary-button" id="cancelButton">Hủy</button>
+                    <button type="submit" class="primary-button" id="saveAttendanceButton">Lưu bản ghi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/portal-shell.js"></script>
+    <script src="/js/admin-attendance.js"></script>
+</body>
+</html>
