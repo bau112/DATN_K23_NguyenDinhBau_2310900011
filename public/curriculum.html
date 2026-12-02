@@ -1,0 +1,208 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chương trình đào tạo | NTU</title>
+    <link rel="stylesheet" href="/css/common.css">
+    <link rel="stylesheet" href="/css/curriculum.css">
+</head>
+<body>
+    <div class="curriculum-page">
+        <header class="topbar">
+            <a href="/dashboard.html" class="brand">
+                <div class="brand-logo">NTU</div>
+                <div>
+                    <strong>NTU PORTAL</strong>
+                    <span>CỔNG THÔNG TIN SINH VIÊN</span>
+                </div>
+            </a>
+            <div class="topbar-right">
+                <span id="headerName">Sinh viên</span>
+                <button id="logoutButton">Đăng xuất</button>
+            </div>
+        </header>
+
+        <main class="container">
+            <div class="breadcrumb">
+                <a href="/dashboard.html">Trang chủ</a>
+                <span>/</span>
+                <span>Chương trình đào tạo</span>
+            </div>
+
+            <section class="page-heading">
+                <div>
+                    <span class="eyebrow">THÔNG TIN ĐÀO TẠO</span>
+                    <h1>Chương trình đào tạo</h1>
+                    <p>Tra cứu chương trình đào tạo, học phần và điều kiện học tập theo từng học kỳ.</p>
+                </div>
+                <div class="program-status" id="programStatus">Đang tải...</div>
+            </section>
+
+            <div id="errorMessage" class="error-message hidden"></div>
+
+            <section class="program-overview">
+                <div class="overview-top">
+                    <div>
+                        <span class="overview-label">CHƯƠNG TRÌNH ĐÀO TẠO KHUNG</span>
+                        <h2 id="programName">Đang tải chương trình...</h2>
+                        <p id="majorName">Chuyên ngành: --</p>
+                    </div>
+                    <div class="program-symbol">NTU</div>
+                </div>
+
+                <div class="program-details">
+                    <div>
+                        <span>Chuyên ngành đào tạo</span>
+                        <strong id="majorType">--</strong>
+                    </div>
+                    <div>
+                        <span>Hệ đào tạo</span>
+                        <strong id="academicSystem">--</strong>
+                    </div>
+                    <div>
+                        <span>Khóa</span>
+                        <strong id="cohort">--</strong>
+                    </div>
+                    <div>
+                        <span>Mã chương trình</span>
+                        <strong id="programCode">--</strong>
+                    </div>
+                </div>
+            </section>
+
+            <section class="statistics-grid">
+                <div class="stat-card">
+                    <div class="stat-icon blue">▤</div>
+                    <div>
+                        <span>Học phần trong chương trình</span>
+                        <strong id="totalCourses">--</strong>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon gold">◈</div>
+                    <div>
+                        <span>Tổng tín chỉ được liệt kê</span>
+                        <strong id="totalCredits">--</strong>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon green">✓</div>
+                    <div>
+                        <span>Học phần bắt buộc</span>
+                        <strong id="requiredCourses">--</strong>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon purple">◇</div>
+                    <div>
+                        <span>Học phần tự chọn</span>
+                        <strong id="electiveCourses">--</strong>
+                    </div>
+                </div>
+            </section>
+
+            <section class="curriculum-section">
+                <div class="section-heading">
+                    <div>
+                        <span class="section-number">01</span>
+                        <div>
+                            <h3>Danh sách học phần</h3>
+                            <p>Chương trình được sắp xếp theo 7 kỳ học.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="filter-area">
+                    <div class="search-box">
+                        <span>⌕</span>
+                        <input
+                            type="text"
+                            id="searchInput"
+                            placeholder="Tìm theo mã hoặc tên học phần..."
+                        >
+                    </div>
+
+                    <select id="courseTypeFilter">
+                        <option value="all">Tất cả học phần</option>
+                        <option value="required">Học phần bắt buộc</option>
+                        <option value="elective">Học phần tự chọn</option>
+                    </select>
+                </div>
+
+                <div class="semester-tabs" id="semesterTabs">
+                    <button class="semester-tab active" data-semester="all">Tất cả</button>
+                    <button class="semester-tab" data-semester="1">Kỳ 1</button>
+                    <button class="semester-tab" data-semester="2">Kỳ 2</button>
+                    <button class="semester-tab" data-semester="3">Kỳ 3</button>
+                    <button class="semester-tab" data-semester="4">Kỳ 4</button>
+                    <button class="semester-tab" data-semester="5">Kỳ 5</button>
+                    <button class="semester-tab" data-semester="6">Kỳ 6</button>
+                    <button class="semester-tab" data-semester="7">Kỳ 7</button>
+                </div>
+
+                <div class="result-summary">
+                    <span id="resultCount">Đang tải danh sách học phần...</span>
+                    <span id="selectedSemester">Tất cả các kỳ</span>
+                </div>
+
+                <div class="table-wrapper">
+                    <table class="course-table">
+                        <thead>
+                            <tr>
+                                <th>STT</th>
+                                <th>Mã học phần</th>
+                                <th>Tên học phần</th>
+                                <th>Khối kiến thức</th>
+                                <th>Kỳ</th>
+                                <th>Tín chỉ</th>
+                                <th>Số tiết</th>
+                                <th>Điều kiện tiên quyết</th>
+                                <th>Phân loại</th>
+                                <th>Nhóm</th>
+                                <th>Ghi chú</th>
+                                <th>Đề cương</th>
+                            </tr>
+                        </thead>
+                        <tbody id="courseTableBody">
+                            <tr>
+                                <td colspan="12" class="loading-cell">Đang tải dữ liệu...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="emptyMessage" class="empty-message hidden">
+                    <div class="empty-icon">▤</div>
+                    <h3>Chưa có dữ liệu học phần</h3>
+                    <p>Chương trình đào tạo chưa được nhập vào hệ thống hoặc không có học phần phù hợp với điều kiện tìm kiếm.</p>
+                </div>
+            </section>
+
+            <section class="elective-section">
+                <div class="section-heading">
+                    <div>
+                        <span class="section-number">02</span>
+                        <div>
+                            <h3>Quy định nhóm học phần tự chọn</h3>
+                            <p>Số lượng học phần được lựa chọn theo từng nhóm.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="electiveGroups" class="elective-grid">
+                    <div class="elective-placeholder">Đang tải thông tin nhóm tự chọn...</div>
+                </div>
+            </section>
+
+            <footer class="page-footer">
+                © 2026 - Hệ thống quản lý điểm sinh viên
+            </footer>
+        </main>
+    </div>
+
+    <script src="/js/portal-shell.js"></script>
+    <script src="/js/curriculum.js"></script>
+</body>
+</html>

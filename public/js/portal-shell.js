@@ -36,6 +36,7 @@
         ['course-offerings.html', '/course-offerings.html', '▣', 'Lớp học phần'],
         ['enrollments.html', '/enrollments.html', '＋', 'Đăng ký học phần'],
         ['admin-grades.html', '/admin-grades.html', '▥', 'Quản lý điểm'],
+        ['admin-conduct-scores.html', '/admin-conduct-scores.html', '★', 'Quản lý điểm rèn luyện'],
         ['admin-attendance.html', '/admin-attendance.html', '◷', 'Quản lý điểm danh']
     ];
 
@@ -116,11 +117,13 @@
         }
 
         const contentSelectors = [
-            '.page > .content',
-            '.profile-page > .container',
-            '.grades-page > .container',
-            '.page-content',
-            'main .content'
+        '.page > .content',
+        '.profile-page > .container',
+        '.grades-page > .container',
+        '.curriculum-page > .container',
+        '.conduct-page > .container',
+        '.page-content',
+        'main .content'
         ];
 
         let content = null;
@@ -139,7 +142,7 @@
         }
 
         const oldHeader = document.querySelector(
-            '.page > .topbar, .profile-page > .topbar, .grades-page > .topbar'
+        '.page > .topbar, .profile-page > .topbar, .grades-page > .topbar, .curriculum-page > .topbar'
         );
 
         const oldLogoutButton = document.getElementById('logoutButton');

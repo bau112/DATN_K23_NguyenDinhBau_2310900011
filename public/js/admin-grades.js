@@ -814,7 +814,7 @@
 
         isAdmin = user.role === 'Admin';
 
-        if (!isAdmin) {
+        if (user.role !== 'Admin' && user.role !== 'Teacher') {
             el.addButton.style.display = 'none';
         }
 

@@ -92,6 +92,7 @@ function renderMenu(user) {
             ['▣', 'Lớp học phần', '/course-offerings.html'],
             ['＋', 'Đăng ký học phần', '/enrollments.html'],
             ['▥', 'Quản lý điểm', '/admin-grades.html'],
+            ['★', 'Quản lý điểm rèn luyện', '/admin-conduct-scores.html'],
             ['◷', 'Quản lý điểm danh', '/admin-attendance.html']
         ],
         

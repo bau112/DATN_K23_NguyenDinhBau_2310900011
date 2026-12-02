@@ -5,6 +5,19 @@ const Attendance = require('../models/Attendance');
 const Student = require('../models/Student');
 const CourseOffering = require('../models/CourseOffering');
 
+const checkTeacherCourse = async (req, courseOfferingId) => {
+    if (req.user.role !== 'Teacher') return true;
+
+    if (!mongoose.Types.ObjectId.isValid(courseOfferingId)) {
+        return false;
+    }
+
+    return Boolean(await CourseOffering.exists({
+        _id: courseOfferingId,
+        teacherId: req.user._id
+    }));
+};
+
 const getAttendances = async (req, res) => {
     try {
         const {
@@ -20,13 +33,40 @@ const getAttendances = async (req, res) => {
         const filter = {};
 
         if (studentId) filter.studentId = studentId;
-        if (courseOfferingId) filter.courseOfferingId = courseOfferingId;
         if (attendanceStatus) filter.attendanceStatus = attendanceStatus;
         if (recognitionStatus) filter.recognitionStatus = recognitionStatus;
-        if (sessionNumber) filter.sessionNumber = Number(sessionNumber);
 
-        const currentPage = Math.max(1, Number(page));
-        const pageSize = Math.max(1, Math.min(100, Number(limit)));
+        if (sessionNumber) {
+            const number = Number(sessionNumber);
+
+            if (!Number.isFinite(number) || number < 1) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'So buoi hoc khong hop le'
+                });
+            }
+
+            filter.sessionNumber = number;
+        }
+
+        if (req.user.role === 'Teacher') {
+            const teacherCourses = await CourseOffering.find({
+                teacherId: req.user._id
+            }).distinct('_id');
+
+            filter.courseOfferingId = courseOfferingId
+                ? {
+                    $in: teacherCourses.filter(
+                        id => id.toString() === courseOfferingId
+                    )
+                }
+                : { $in: teacherCourses };
+        } else if (courseOfferingId) {
+            filter.courseOfferingId = courseOfferingId;
+        }
+
+        const currentPage = Math.max(1, Number(page) || 1);
+        const pageSize = Math.max(1, Math.min(100, Number(limit) || 10));
 
         const total = await Attendance.countDocuments(filter);
 
@@ -34,11 +74,12 @@ const getAttendances = async (req, res) => {
             .populate('studentId', 'studentCode fullName')
             .populate({
                 path: 'courseOfferingId',
-                select: 'courseCode subjectId semesterId classId',
+                select: 'courseCode subjectId semesterId classId teacherId',
                 populate: [
                     { path: 'subjectId', select: 'subjectCode subjectName' },
                     { path: 'semesterId', select: 'semesterCode semesterName academicYear' },
-                    { path: 'classId', select: 'classCode className' }
+                    { path: 'classId', select: 'classCode className' },
+                    { path: 'teacherId', select: 'fullName username' }
                 ]
             })
             .sort({ sessionDate: -1, sessionNumber: 1 })
@@ -122,6 +163,13 @@ const getMyAttendance = async (req, res) => {
 
 const getAttendanceById = async (req, res) => {
     try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Ma diem danh khong hop le'
+            });
+        }
+
         const attendance = await Attendance.findById(req.params.id)
             .populate('studentId', 'studentCode fullName')
             .populate({
@@ -129,7 +177,8 @@ const getAttendanceById = async (req, res) => {
                 populate: [
                     { path: 'subjectId' },
                     { path: 'semesterId' },
-                    { path: 'classId' }
+                    { path: 'classId' },
+                    { path: 'teacherId', select: 'fullName username' }
                 ]
             });
 
@@ -137,6 +186,13 @@ const getAttendanceById = async (req, res) => {
             return res.status(404).json({
                 success: false,
                 message: 'Khong tim thay ban ghi diem danh'
+            });
+        }
+
+        if (!await checkTeacherCourse(req, attendance.courseOfferingId?._id)) {
+            return res.status(403).json({
+                success: false,
+                message: 'Ban khong duoc phan cong giang day hoc phan nay'
             });
         }
 
@@ -182,7 +238,26 @@ const createAttendance = async (req, res) => {
             });
         }
 
+        if (
+            !Number.isInteger(Number(sessionNumber)) ||
+            Number(sessionNumber) < 1 ||
+            Number.isNaN(new Date(sessionDate).getTime())
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: 'Ngay hoc hoac so buoi hoc khong hop le'
+            });
+        }
+
+        if (!await checkTeacherCourse(req, courseOfferingId)) {
+            return res.status(403).json({
+                success: false,
+                message: 'Ban khong duoc phan cong giang day hoc phan nay'
+            });
+        }
+
         const student = await Student.findById(studentId);
+
         if (!student || student.status !== 'Active') {
             return res.status(404).json({
                 success: false,
@@ -191,6 +266,7 @@ const createAttendance = async (req, res) => {
         }
 
         const courseOffering = await CourseOffering.findById(courseOfferingId);
+
         if (!courseOffering) {
             return res.status(404).json({
                 success: false,
@@ -201,7 +277,7 @@ const createAttendance = async (req, res) => {
         const duplicate = await Attendance.findOne({
             studentId,
             courseOfferingId,
-            sessionNumber
+            sessionNumber: Number(sessionNumber)
         });
 
         if (duplicate) {
@@ -215,7 +291,7 @@ const createAttendance = async (req, res) => {
             studentId,
             courseOfferingId,
             sessionDate,
-            sessionNumber,
+            sessionNumber: Number(sessionNumber),
             checkInTime: checkInTime || null,
             recognitionStatus,
             attendanceStatus,
@@ -248,12 +324,26 @@ const createAttendance = async (req, res) => {
 
 const updateAttendance = async (req, res) => {
     try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Ma diem danh khong hop le'
+            });
+        }
+
         const attendance = await Attendance.findById(req.params.id);
 
         if (!attendance) {
             return res.status(404).json({
                 success: false,
                 message: 'Khong tim thay ban ghi diem danh'
+            });
+        }
+
+        if (!await checkTeacherCourse(req, attendance.courseOfferingId)) {
+            return res.status(403).json({
+                success: false,
+                message: 'Ban khong duoc phan cong giang day hoc phan nay'
             });
         }
 
@@ -271,6 +361,17 @@ const updateAttendance = async (req, res) => {
                 attendance[field] = req.body[field];
             }
         });
+
+        if (
+            !Number.isInteger(Number(attendance.sessionNumber)) ||
+            Number(attendance.sessionNumber) < 1 ||
+            Number.isNaN(new Date(attendance.sessionDate).getTime())
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: 'Ngay hoc hoac so buoi hoc khong hop le'
+            });
+        }
 
         await attendance.save();
 

@@ -19,6 +19,8 @@ const enrollmentRoutes = require('./routes/enrollmentRoutes');
 const gradeRoutes = require('./routes/gradeRoutes');
 const teacherRoutes = require('./routes/teacherRoutes');
 const attendanceRoutes = require('./routes/attendanceRoutes');
+const curriculumRoutes = require('./routes/curriculumRoutes');
+const conductScoreRoutes = require('./routes/conductScoreRoutes');
 
 const app = express();
 
@@ -38,6 +40,8 @@ app.use('/api/enrollments', enrollmentRoutes);
 app.use('/api/grades', gradeRoutes);
 app.use('/api/teachers', teacherRoutes);
 app.use('/api/attendance', attendanceRoutes);
+app.use('/api/curriculum', curriculumRoutes);
+app.use('/api/conduct-scores', conductScoreRoutes);
 
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, '../public/login.html'));

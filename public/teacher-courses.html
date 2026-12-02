@@ -1,0 +1,154 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Học phần giảng dạy | NTU</title>
+    <link rel="stylesheet" href="/css/common.css">
+    <link rel="stylesheet" href="/css/teacher-courses.css">
+</head>
+<body>
+    <div class="page">
+        <main class="content">
+            <div class="page-heading">
+                <div>
+                    <div class="heading-label">GIẢNG DẠY</div>
+                    <h1>Học phần giảng dạy</h1>
+                    <p>Danh sách các học phần được phân công giảng dạy của bạn.</p>
+                </div>
+            </div>
+
+            <div class="message" id="pageMessage"></div>
+
+            <section class="statistics">
+                <div class="stat-card">
+                    <div class="stat-icon blue">▤</div>
+                    <div>
+                        <span>Tổng học phần</span>
+                        <strong id="totalCourses">0</strong>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon green">✓</div>
+                    <div>
+                        <span>Đang mở</span>
+                        <strong id="openCourses">0</strong>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon orange">Ⅱ</div>
+                    <div>
+                        <span>Đã đóng</span>
+                        <strong id="closedCourses">0</strong>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon purple">▣</div>
+                    <div>
+                        <span>Đã hoàn thành</span>
+                        <strong id="completedCourses">0</strong>
+                    </div>
+                </div>
+            </section>
+
+            <section class="filter-card">
+                <div class="filter-heading">
+                    <div>
+                        <h2>Tìm kiếm học phần</h2>
+                        <p>Lọc học phần theo mã, học kỳ, lớp học và trạng thái.</p>
+                    </div>
+                </div>
+
+                <div class="filter-grid">
+                    <div class="form-group keyword-group">
+                        <label for="keyword">Từ khóa</label>
+                        <input
+                            type="text"
+                            id="keyword"
+                            placeholder="Nhập mã học phần hoặc tên môn học..."
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="semesterFilter">Học kỳ</label>
+                        <select id="semesterFilter">
+                            <option value="">Tất cả học kỳ</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="classFilter">Lớp học</label>
+                        <select id="classFilter">
+                            <option value="">Tất cả lớp học</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="statusFilter">Trạng thái</label>
+                        <select id="statusFilter">
+                            <option value="">Tất cả trạng thái</option>
+                            <option value="Open">Đang mở</option>
+                            <option value="Closed">Đã đóng</option>
+                            <option value="Completed">Đã hoàn thành</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-actions">
+                        <button class="search-button" id="searchButton">Tìm kiếm</button>
+                        <button class="reset-button" id="resetButton">Đặt lại</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="table-card">
+                <div class="table-top">
+                    <div>
+                        <h2>Danh sách học phần được phân công</h2>
+                        <p id="tableDescription">Đang tải dữ liệu...</p>
+                    </div>
+                    <div class="table-total" id="tableTotal">0 học phần</div>
+                </div>
+
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>STT</th>
+                                <th>Mã học phần</th>
+                                <th>Môn học</th>
+                                <th>Học kỳ</th>
+                                <th>Lớp học</th>
+                                <th>Sĩ số tối đa</th>
+                                <th>Lịch học</th>
+                                <th>Trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody id="courseTableBody">
+                            <tr>
+                                <td colspan="8" class="loading-cell">Đang tải dữ liệu...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="pagination">
+                    <span id="paginationInfo">Trang 1</span>
+                    <div class="pagination-controls">
+                        <button id="previousPage" disabled>Trước</button>
+                        <span id="currentPage">1</span>
+                        <button id="nextPage" disabled>Tiếp</button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="/js/portal-shell.js"></script>
+    <script src="/js/teacher-courses.js"></script>
+</body>
+</html>
+aaaaaaaaa

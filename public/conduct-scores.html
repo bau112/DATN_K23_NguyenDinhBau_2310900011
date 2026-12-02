@@ -1,0 +1,119 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Điểm rèn luyện | NTU</title>
+    <link rel="stylesheet" href="/css/common.css">
+    <link rel="stylesheet" href="/css/conduct-scores.css">
+</head>
+<body>
+    <div class="conduct-page">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button class="menu-toggle" id="menuToggle" type="button">☰</button>
+                <div>
+                    <div class="page-heading">Điểm rèn luyện</div>
+                    <div class="page-subheading">Kết quả đánh giá và xếp loại rèn luyện sinh viên</div>
+                </div>
+            </div>
+        </header>
+
+        <main class="container">
+            <section class="welcome-section">
+                <div>
+                    <span class="section-label">KẾT QUẢ HỌC TẬP VÀ RÈN LUYỆN</span>
+                    <h1>Kết quả điểm rèn luyện</h1>
+                    <p>Theo dõi điểm rèn luyện và xếp loại theo từng học kỳ.</p>
+                </div>
+            </section>
+
+            <section class="summary-grid">
+                <article class="summary-card">
+                    <span class="summary-label">Tổng số học kỳ</span>
+                    <strong id="totalSemesters">0</strong>
+                    <span class="summary-note">Có dữ liệu đánh giá</span>
+                </article>
+                <article class="summary-card">
+                    <span class="summary-label">Điểm rèn luyện gần nhất</span>
+                    <strong id="latestScore">--</strong>
+                    <span class="summary-note">Thang điểm 100</span>
+                </article>
+                <article class="summary-card">
+                    <span class="summary-label">Xếp loại gần nhất</span>
+                    <strong id="latestClassification">--</strong>
+                    <span class="summary-note">Theo kết quả được duyệt</span>
+                </article>
+            </section>
+
+            <section class="content-card">
+                <div class="card-heading">
+                    <div>
+                        <h2>Lịch sử điểm rèn luyện</h2>
+                        <p>Kết quả đánh giá theo từng học kỳ</p>
+                    </div>
+                    <button class="refresh-button" id="refreshButton" type="button">↻ Làm mới</button>
+                </div>
+
+                <div id="loadingMessage" class="message">Đang tải dữ liệu...</div>
+                <div id="errorMessage" class="message error-message" hidden></div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>STT</th>
+                                <th>Học kỳ</th>
+                                <th>Năm học</th>
+                                <th>Điểm rèn luyện</th>
+                                <th>Xếp loại</th>
+                                <th>Trạng thái</th>
+                                <th>Chi tiết</th>
+                            </tr>
+                        </thead>
+                        <tbody id="conductScoreTable">
+                            <tr>
+                                <td colspan="7" class="empty-cell">Đang tải dữ liệu...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="content-card detail-card" id="detailCard" hidden>
+                <div class="card-heading">
+                    <div>
+                        <h2>Chi tiết đánh giá</h2>
+                        <p id="detailSemester">Thông tin học kỳ</p>
+                    </div>
+                    <button class="refresh-button" id="closeDetail" type="button">Đóng</button>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nhóm tiêu chí</th>
+                                <th>Nội dung đánh giá</th>
+                                <th>Điểm tối đa</th>
+                                <th>Điểm đạt</th>
+                                <th>Ghi chú</th>
+                            </tr>
+                        </thead>
+                        <tbody id="criteriaTable"></tbody>
+                    </table>
+                </div>
+
+                <div class="comment-box">
+                    <strong>Nhận xét chung</strong>
+                    <p id="generalComment">Chưa có nhận xét.</p>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="/js/portal-shell.js"></script>
+    <script src="/js/conduct-scores.js"></script>
+</body>
+</html>
