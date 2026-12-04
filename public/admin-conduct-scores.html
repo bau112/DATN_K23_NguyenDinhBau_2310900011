@@ -12,63 +12,108 @@
     <div class="page">
         <main class="content">
             <div class="page-heading">
-                <div>
+                <div class="heading-info">
+                    <span class="heading-eyebrow">QUẢN LÝ ĐÀO TẠO</span>
                     <h1>Quản lý điểm rèn luyện</h1>
-                    <p>Quản lý, đánh giá và phê duyệt điểm rèn luyện sinh viên theo học kỳ.</p>
+                    <p>Quản lý, đánh giá và phê duyệt kết quả rèn luyện của sinh viên theo học kỳ.</p>
                 </div>
-                <button class="btn-primary" id="addConductScoreButton" type="button">+ Tạo bảng điểm</button>
+
+                <button class="btn-primary" id="addConductScoreButton" type="button">
+                    <span>＋</span> Tạo bảng điểm
+                </button>
             </div>
 
             <section class="statistics">
                 <div class="stat-card">
-                    <span>Tổng bảng điểm</span>
-                    <strong id="totalScores">0</strong>
+                    <div class="stat-icon blue">▤</div>
+                    <div class="stat-content">
+                        <span>Tổng bảng điểm</span>
+                        <strong id="totalScores">0</strong>
+                    </div>
                 </div>
+
                 <div class="stat-card">
-                    <span>Đã phê duyệt</span>
-                    <strong id="approvedScores">0</strong>
+                    <div class="stat-icon green">✓</div>
+                    <div class="stat-content">
+                        <span>Đã phê duyệt</span>
+                        <strong id="approvedScores">0</strong>
+                    </div>
                 </div>
+
                 <div class="stat-card">
-                    <span>Chờ duyệt</span>
-                    <strong id="submittedScores">0</strong>
+                    <div class="stat-icon orange">◷</div>
+                    <div class="stat-content">
+                        <span>Chờ duyệt</span>
+                        <strong id="submittedScores">0</strong>
+                    </div>
                 </div>
+
                 <div class="stat-card">
-                    <span>Khác</span>
-                    <strong id="otherScores">0</strong>
+                    <div class="stat-icon red">!</div>
+                    <div class="stat-content">
+                        <span>Bị từ chối / Bản nháp</span>
+                        <strong id="otherScores">0</strong>
+                    </div>
                 </div>
             </section>
 
             <section class="filter-card">
-                <div class="filter-item">
-                    <label for="studentFilter">Sinh viên</label>
-                    <select id="studentFilter">
-                        <option value="">Tất cả sinh viên</option>
-                    </select>
+                <div class="section-heading">
+                    <div>
+                        <h2>Bộ lọc điểm rèn luyện</h2>
+                        <p>Lọc kết quả theo sinh viên, học kỳ và trạng thái.</p>
+                    </div>
                 </div>
-                <div class="filter-item">
-                    <label for="semesterFilter">Học kỳ</label>
-                    <select id="semesterFilter">
-                        <option value="">Tất cả học kỳ</option>
-                    </select>
+
+                <div class="filter-grid">
+                    <div class="filter-item">
+                        <label for="studentFilter">Sinh viên</label>
+                        <select id="studentFilter">
+                            <option value="">Tất cả sinh viên</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-item">
+                        <label for="semesterFilter">Học kỳ</label>
+                        <select id="semesterFilter">
+                            <option value="">Tất cả học kỳ</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-item">
+                        <label for="statusFilter">Trạng thái</label>
+                        <select id="statusFilter">
+                            <option value="">Tất cả trạng thái</option>
+                            <option value="Draft">Bản nháp</option>
+                            <option value="Submitted">Chờ duyệt</option>
+                            <option value="Approved">Đã duyệt</option>
+                            <option value="Rejected">Từ chối</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-actions">
+                        <button type="button" class="btn-primary" id="filterButton">
+                            Tìm kiếm
+                        </button>
+                        <button type="button" class="btn-secondary" id="resetFilterButton">
+                            Đặt lại
+                        </button>
+                    </div>
                 </div>
-                <div class="filter-item">
-                    <label for="statusFilter">Trạng thái</label>
-                    <select id="statusFilter">
-                        <option value="">Tất cả trạng thái</option>
-                        <option value="Draft">Bản nháp</option>
-                        <option value="Submitted">Chờ duyệt</option>
-                        <option value="Approved">Đã duyệt</option>
-                        <option value="Rejected">Từ chối</option>
-                    </select>
-                </div>
-                <button type="button" class="btn-secondary" id="filterButton">Lọc dữ liệu</button>
             </section>
 
             <section class="table-card">
                 <div class="section-heading">
-                    <h2>Danh sách điểm rèn luyện</h2>
-                    <button type="button" class="btn-secondary" id="refreshButton">Làm mới</button>
+                    <div>
+                        <h2>Danh sách bảng điểm rèn luyện</h2>
+                        <p>Thông tin và kết quả đánh giá rèn luyện của sinh viên.</p>
+                    </div>
+
+                    <button type="button" class="btn-secondary" id="refreshButton">
+                        ↻ Làm mới
+                    </button>
                 </div>
+
                 <div class="table-wrapper">
                     <table>
                         <thead>
@@ -77,22 +122,27 @@
                                 <th>Mã sinh viên</th>
                                 <th>Họ và tên</th>
                                 <th>Học kỳ</th>
-                                <th>Điểm</th>
+                                <th>Điểm rèn luyện</th>
                                 <th>Xếp loại</th>
                                 <th>Trạng thái</th>
                                 <th>Thao tác</th>
                             </tr>
                         </thead>
+
                         <tbody id="conductScoreTableBody">
                             <tr>
-                                <td colspan="8" class="empty-cell">Đang tải dữ liệu...</td>
+                                <td colspan="8" class="empty-cell">
+                                    Đang tải dữ liệu...
+                                </td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
+
                 <div class="pagination">
                     <span id="paginationInfo">Trang 1</span>
-                    <div>
+
+                    <div class="pagination-actions">
                         <button type="button" id="previousPageButton">Trước</button>
                         <button type="button" id="nextPageButton">Sau</button>
                     </div>
@@ -105,10 +155,14 @@
         <div class="modal-content">
             <div class="modal-header">
                 <div>
+                    <span class="heading-eyebrow">QUẢN LÝ ĐÀO TẠO</span>
                     <h2 id="modalTitle">Tạo bảng điểm rèn luyện</h2>
-                    <p>Nhập điểm các tiêu chí. Tổng điểm tối đa phải bằng 100.</p>
+                    <p>Nhập điểm cho các tiêu chí đánh giá có sẵn. Tổng điểm tối đa là 10.</p>
                 </div>
-                <button type="button" class="modal-close" id="closeModalButton">&times;</button>
+
+                <button type="button" class="modal-close" id="closeModalButton">
+                    &times;
+                </button>
             </div>
 
             <form id="conductScoreForm">
@@ -121,6 +175,7 @@
                             <option value="">Chọn sinh viên</option>
                         </select>
                     </div>
+
                     <div class="form-group">
                         <label for="semesterId">Học kỳ <span>*</span></label>
                         <select id="semesterId" required>
@@ -130,37 +185,50 @@
                 </div>
 
                 <div class="criteria-heading">
-                    <h3>Các tiêu chí đánh giá</h3>
-                    <button type="button" class="btn-secondary" id="addCriterionButton">+ Thêm tiêu chí</button>
+                    <div>
+                        <h3>Các tiêu chí đánh giá</h3>
+                        <p>Nhập điểm đạt được cho từng tiêu chí. Không được vượt quá điểm tối đa.</p>
+                    </div>
                 </div>
 
                 <div id="criterionList"></div>
 
                 <div class="score-summary">
-                    <div>
+                    <div class="summary-item">
                         <span>Tổng điểm tối đa</span>
-                        <strong id="totalMaxScore">0 / 100</strong>
+                        <strong id="totalMaxScore">0 / 10</strong>
                     </div>
-                    <div>
+
+                    <div class="summary-item">
                         <span>Điểm đạt được</span>
-                        <strong id="previewScore">0</strong>
+                        <strong id="previewScore">0 / 10</strong>
                     </div>
-                    <div>
+
+                    <div class="summary-item">
                         <span>Xếp loại dự kiến</span>
                         <strong id="previewClassification">Chưa xếp loại</strong>
                     </div>
                 </div>
 
-                <div class="form-group">
+                <div class="form-group comment-group">
                     <label for="generalComment">Nhận xét chung</label>
-                    <textarea id="generalComment" rows="3" placeholder="Nhập nhận xét chung về quá trình rèn luyện..."></textarea>
+                    <textarea
+                        id="generalComment"
+                        rows="3"
+                        placeholder="Nhập nhận xét chung về quá trình rèn luyện..."
+                    ></textarea>
                 </div>
 
                 <p class="form-message" id="formMessage"></p>
 
                 <div class="modal-actions">
-                    <button type="button" class="btn-secondary" id="cancelModalButton">Hủy</button>
-                    <button type="submit" class="btn-primary" id="saveButton">Lưu bảng điểm</button>
+                    <button type="button" class="btn-secondary" id="cancelModalButton">
+                        Hủy
+                    </button>
+
+                    <button type="submit" class="btn-primary" id="saveButton">
+                        Lưu bảng điểm
+                    </button>
                 </div>
             </form>
         </div>

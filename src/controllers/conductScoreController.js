@@ -39,23 +39,23 @@ const calculateConductScore = (criteria) => {
         totalScore += score;
     }
 
-    if (Math.abs(maxTotal - 100) > 0.01) {
-        throw new Error('Tổng điểm tối đa của các tiêu chí phải bằng 100');
+    if (Math.abs(maxTotal - 10) > 0.01) {
+        throw new Error('Tổng điểm tối đa của các tiêu chí phải bằng 10');
     }
 
     totalScore = Number(totalScore.toFixed(1));
 
     let classification;
 
-    if (totalScore >= 90) {
+    if (totalScore >= 9) {
         classification = 'Xuất sắc';
-    } else if (totalScore >= 80) {
+    } else if (totalScore >= 8) {
         classification = 'Tốt';
-    } else if (totalScore >= 65) {
+    } else if (totalScore >= 6.5) {
         classification = 'Khá';
-    } else if (totalScore >= 50) {
+    } else if (totalScore >= 5) {
         classification = 'Trung bình';
-    } else if (totalScore >= 35) {
+    } else if (totalScore >= 3.5) {
         classification = 'Yếu';
     } else {
         classification = 'Kém';

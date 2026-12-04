@@ -1,628 +1,787 @@
 
-(() => {
-    'use strict';
+'use strict';
 
-    const API = '/api';
-    const token = localStorage.getItem('token');
-    const PAGE_SIZE = 10;
+const API_URL = '/api';
+const token = localStorage.getItem('token');
 
-    let currentPage = 1;
-    let totalPages = 1;
-    let students = [];
-    let semesters = [];
-    let currentScores = [];
-    let editingId = null;
+const PRESET_CRITERIA = [
+    {
+        category: 'Ý thức học tập',
+        criterion: 'Tham gia học tập đầy đủ',
+        maxScore: 2
+    },
+    {
+        category: 'Chấp hành nội quy',
+        criterion: 'Thực hiện nội quy nhà trường',
+        maxScore: 2
+    },
+    {
+        category: 'Hoạt động phong trào',
+        criterion: 'Tham gia hoạt động đoàn thể',
+        maxScore: 2
+    },
+    {
+        category: 'Ý thức cộng đồng',
+        criterion: 'Tham gia hoạt động tình nguyện',
+        maxScore: 2
+    },
+    {
+        category: 'Phẩm chất và trách nhiệm',
+        criterion: 'Tinh thần trách nhiệm và đạo đức',
+        maxScore: 2
+    }
+];
 
-    const $ = (id) => document.getElementById(id);
+let currentPage = 1;
+let totalPages = 1;
+let editingId = null;
+let students = [];
+let semesters = [];
 
-    const elements = {
-        addButton: $('addConductScoreButton'),
-        refreshButton: $('refreshButton'),
-        filterButton: $('filterButton'),
-        studentFilter: $('studentFilter'),
-        semesterFilter: $('semesterFilter'),
-        statusFilter: $('statusFilter'),
-        tableBody: $('conductScoreTableBody'),
-        totalScores: $('totalScores'),
-        approvedScores: $('approvedScores'),
-        submittedScores: $('submittedScores'),
-        otherScores: $('otherScores'),
-        paginationInfo: $('paginationInfo'),
-        previousButton: $('previousPageButton'),
-        nextButton: $('nextPageButton'),
-        modal: $('conductScoreModal'),
-        modalTitle: $('modalTitle'),
-        closeModalButton: $('closeModalButton'),
-        cancelModalButton: $('cancelModalButton'),
-        form: $('conductScoreForm'),
-        scoreId: $('conductScoreId'),
-        studentId: $('studentId'),
-        semesterId: $('semesterId'),
-        criterionList: $('criterionList'),
-        addCriterionButton: $('addCriterionButton'),
-        totalMaxScore: $('totalMaxScore'),
-        previewScore: $('previewScore'),
-        previewClassification: $('previewClassification'),
-        generalComment: $('generalComment'),
-        formMessage: $('formMessage'),
-        saveButton: $('saveButton')
-    };
+function escapeHTML(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    })[char]);
+}
 
-    const statusLabels = {
+async function apiRequest(url, options = {}) {
+    const response = await fetch(`${API_URL}${url}`, {
+        ...options,
+        headers: {
+            Authorization: `Bearer ${token}`,
+            ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+            ...options.headers
+        }
+    });
+
+    let result;
+
+    try {
+        result = await response.json();
+    } catch {
+        throw new Error('Máy chủ trả về dữ liệu không hợp lệ.');
+    }
+
+    if (response.status === 401) {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        window.location.replace('/login.html');
+        throw new Error('Phiên đăng nhập đã hết hạn.');
+    }
+
+    if (!response.ok || result.success === false) {
+        throw new Error(result.message || 'Không thể thực hiện yêu cầu.');
+    }
+
+    return result;
+}
+
+function getArray(result) {
+    if (Array.isArray(result?.data)) return result.data;
+    if (Array.isArray(result?.data?.data)) return result.data.data;
+    if (Array.isArray(result?.students)) return result.students;
+    if (Array.isArray(result?.semesters)) return result.semesters;
+    return [];
+}
+
+function setText(id, value) {
+    const element = document.getElementById(id);
+    if (element) element.textContent = value;
+}
+
+function getClassification(score) {
+    if (score >= 9) return 'Xuất sắc';
+    if (score >= 8) return 'Tốt';
+    if (score >= 6.5) return 'Khá';
+    if (score >= 5) return 'Trung bình';
+    if (score >= 3.5) return 'Yếu';
+    return 'Kém';
+}
+
+function getStatusName(status) {
+    const names = {
         Draft: 'Bản nháp',
         Submitted: 'Chờ duyệt',
-        Approved: 'Đã duyệt',
+        Approved: 'Đã phê duyệt',
         Rejected: 'Từ chối'
     };
 
-    function escapeHTML(value) {
-        return String(value ?? '').replace(/[&<>"']/g, char => ({
-            '&': '&amp;',
-            '<': '&lt;',
-            '>': '&gt;',
-            '"': '&quot;',
-            "'": '&#039;'
-        })[char]);
+    return names[status] || status || '—';
+}
+
+function getStatusClass(status) {
+    const classes = {
+        Draft: 'status-draft',
+        Submitted: 'status-submitted',
+        Approved: 'status-approved',
+        Rejected: 'status-rejected'
+    };
+
+    return classes[status] || '';
+}
+
+function getStudentName(student) {
+    return student?.fullName || student?.studentName || 'Chưa cập nhật';
+}
+
+function getStudentCode(student) {
+    return student?.studentCode || student?.studentCodeId || '—';
+}
+
+function showMessage(message, type = 'error') {
+    const element = document.getElementById('formMessage');
+
+    if (!element) {
+        alert(message);
+        return;
     }
 
-    async function apiRequest(path, options = {}) {
-        const response = await fetch(`${API}${path}`, {
-            ...options,
-            headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${token}`,
-                ...(options.headers || {})
-            }
+    element.textContent = message;
+    element.className = `form-message ${type}`;
+    element.style.display = 'block';
+}
+
+function clearMessage() {
+    const element = document.getElementById('formMessage');
+
+    if (!element) return;
+
+    element.textContent = '';
+    element.className = 'form-message';
+    element.style.display = 'none';
+}
+
+function renderPresetCriteria(scores = []) {
+    const container = document.getElementById('criterionList');
+
+    if (!container) return;
+
+    container.innerHTML = PRESET_CRITERIA.map((item, index) => {
+        const score = Number(scores[index]?.score ?? 0);
+
+        return `
+            <div class="criterion-row" data-index="${index}">
+                <div class="criterion-information">
+                    <strong>${escapeHTML(item.category)}</strong>
+                    <span>${escapeHTML(item.criterion)}</span>
+                </div>
+
+                <div class="criterion-max">
+                    <span>Điểm tối đa</span>
+                    <strong>${item.maxScore.toFixed(1)}</strong>
+                </div>
+
+                <div class="criterion-score">
+                    <label for="criterionScore${index}">Điểm đạt được</label>
+                    <input
+                        type="number"
+                        id="criterionScore${index}"
+                        class="criterion-score-input"
+                        min="0"
+                        max="${item.maxScore}"
+                        step="0.1"
+                        value="${Number.isFinite(score) ? score : 0}"
+                        required
+                    >
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    container.querySelectorAll('.criterion-score-input').forEach(input => {
+        input.addEventListener('input', calculatePreview);
+
+        input.addEventListener('change', () => {
+            let value = Number(input.value);
+            const index = Number(input.closest('.criterion-row').dataset.index);
+            const maxScore = PRESET_CRITERIA[index].maxScore;
+
+            if (!Number.isFinite(value)) value = 0;
+
+            value = Math.max(0, Math.min(maxScore, value));
+            input.value = value;
+
+            calculatePreview();
         });
+    });
 
-        const result = await response.json().catch(() => ({}));
+    const addButton = document.getElementById('addCriterionButton');
+    if (addButton) addButton.style.display = 'none';
 
-        if (!response.ok || result.success === false) {
-            throw new Error(result.message || 'Có lỗi xảy ra khi xử lý dữ liệu.');
-        }
+    calculatePreview();
+}
 
-        return result;
-    }
+function getEnteredCriteria() {
+    return PRESET_CRITERIA.map((item, index) => {
+        const input = document.getElementById(`criterionScore${index}`);
+        const score = Number(input?.value ?? 0);
 
-    function getArray(result) {
-        if (Array.isArray(result)) return result;
-        if (Array.isArray(result.data)) return result.data;
-        return [];
-    }
-
-    function getStudentName(student) {
-        if (!student) return 'Không xác định';
-        return student.fullName || student.studentName || student.name || 'Không xác định';
-    }
-
-    function getStudentCode(student) {
-        if (!student) return '';
-        return student.studentCode || student.studentCodeId || student.code || '';
-    }
-
-    function getSemesterName(semester) {
-        if (!semester) return 'Không xác định';
-        return semester.semesterName || semester.name || semester.semesterCode || 'Không xác định';
-    }
-
-    function fillSelect(select, data, placeholder, getValue, getLabel) {
-        select.innerHTML = `<option value="">${placeholder}</option>`;
-
-        data.forEach(item => {
-            const option = document.createElement('option');
-            option.value = getValue(item);
-            option.textContent = getLabel(item);
-            select.appendChild(option);
-        });
-    }
-
-    async function loadReferences() {
-        const [studentResult, semesterResult] = await Promise.all([
-            apiRequest('/students?limit=100'),
-            apiRequest('/semesters?limit=100')
-        ]);
-
-        students = getArray(studentResult);
-        semesters = getArray(semesterResult);
-
-        fillSelect(
-            elements.studentFilter,
-            students,
-            'Tất cả sinh viên',
-            item => item._id,
-            item => `${getStudentCode(item)} - ${getStudentName(item)}`
-        );
-
-        fillSelect(
-            elements.semesterFilter,
-            semesters,
-            'Tất cả học kỳ',
-            item => item._id,
-            getSemesterName
-        );
-
-        fillSelect(
-            elements.studentId,
-            students,
-            'Chọn sinh viên',
-            item => item._id,
-            item => `${getStudentCode(item)} - ${getStudentName(item)}`
-        );
-
-        fillSelect(
-            elements.semesterId,
-            semesters,
-            'Chọn học kỳ',
-            item => item._id,
-            getSemesterName
-        );
-    }
-
-    function getClassification(score) {
-        if (score >= 90) return 'Xuất sắc';
-        if (score >= 80) return 'Tốt';
-        if (score >= 65) return 'Khá';
-        if (score >= 50) return 'Trung bình';
-        if (score >= 35) return 'Yếu';
-        return 'Kém';
-    }
-
-    function getStatusBadge(status) {
-        const classes = {
-            Draft: 'status-draft',
-            Submitted: 'status-submitted',
-            Approved: 'status-approved',
-            Rejected: 'status-rejected'
+        return {
+            category: item.category,
+            criterion: item.criterion,
+            maxScore: item.maxScore,
+            score,
+            note: ''
         };
+    });
+}
 
-        return `<span class="status-badge ${classes[status] || 'status-draft'}">${statusLabels[status] || escapeHTML(status)}</span>`;
+function calculatePreview() {
+    const criteria = getEnteredCriteria();
+
+    const total = criteria.reduce((sum, item) => {
+        return sum + (Number.isFinite(item.score) ? item.score : 0);
+    }, 0);
+
+    const totalElement = document.getElementById('totalMaxScore');
+    const scoreElement = document.getElementById('previewScore');
+    const classificationElement = document.getElementById('previewClassification');
+
+    if (totalElement) totalElement.textContent = '10 / 10';
+    if (scoreElement) scoreElement.textContent = `${total.toFixed(1)} / 10`;
+
+    if (classificationElement) {
+        classificationElement.textContent = getClassification(total);
     }
 
-    function renderTable(data) {
-        currentScores = data;
+    return total;
+}
 
-        if (!data.length) {
-            elements.tableBody.innerHTML = `
+function fillSelect(elementId, items, placeholder, valueField, labelFunction) {
+    const select = document.getElementById(elementId);
+
+    if (!select) return;
+
+    const currentValue = select.value;
+
+    select.innerHTML = `<option value="">${escapeHTML(placeholder)}</option>` +
+        items.map(item => `
+            <option value="${escapeHTML(item[valueField])}">
+                ${escapeHTML(labelFunction(item))}
+            </option>
+        `).join('');
+
+    if (currentValue) select.value = currentValue;
+}
+
+async function loadStudents() {
+    const result = await apiRequest('/students?page=1&limit=100');
+    students = getArray(result);
+
+    fillSelect(
+        'studentFilter',
+        students,
+        'Tất cả sinh viên',
+        '_id',
+        student => `${getStudentCode(student)} - ${getStudentName(student)}`
+    );
+
+    fillSelect(
+        'studentId',
+        students,
+        'Chọn sinh viên',
+        '_id',
+        student => `${getStudentCode(student)} - ${getStudentName(student)}`
+    );
+}
+
+async function loadSemesters() {
+    const result = await apiRequest('/semesters?page=1&limit=100');
+    semesters = getArray(result);
+
+    fillSelect(
+        'semesterFilter',
+        semesters,
+        'Tất cả học kỳ',
+        '_id',
+        semester => semester.semesterName || semester.semesterCode || 'Học kỳ'
+    );
+
+    fillSelect(
+        'semesterId',
+        semesters,
+        'Chọn học kỳ',
+        '_id',
+        semester => semester.semesterName || semester.semesterCode || 'Học kỳ'
+    );
+}
+
+function getFilterParams() {
+    const params = new URLSearchParams();
+
+    const studentId = document.getElementById('studentFilter')?.value;
+    const semesterId = document.getElementById('semesterFilter')?.value;
+    const status = document.getElementById('statusFilter')?.value;
+
+    if (studentId) params.set('studentId', studentId);
+    if (semesterId) params.set('semesterId', semesterId);
+    if (status) params.set('status', status);
+
+    params.set('page', currentPage);
+    params.set('limit', 10);
+
+    return params.toString();
+}
+
+async function loadStatistics() {
+    const [all, approved, submitted] = await Promise.all([
+        apiRequest('/conduct-scores?limit=1'),
+        apiRequest('/conduct-scores?status=Approved&limit=1'),
+        apiRequest('/conduct-scores?status=Submitted&limit=1')
+    ]);
+
+    const allCount = Number(all.total ?? getArray(all).length);
+    const approvedCount = Number(approved.total ?? getArray(approved).length);
+    const submittedCount = Number(submitted.total ?? getArray(submitted).length);
+
+    setText('totalScores', allCount);
+    setText('approvedScores', approvedCount);
+    setText('submittedScores', submittedCount);
+    setText('otherScores', Math.max(0, allCount - approvedCount - submittedCount));
+}
+
+function renderPagination(result = {}) {
+    totalPages = Math.max(
+        1,
+        Number(result.totalPages || result.pagination?.totalPages || 1)
+    );
+
+    const info = document.getElementById('paginationInfo');
+    const previousButton = document.getElementById('previousPageButton');
+    const nextButton = document.getElementById('nextPageButton');
+
+    if (info) {
+        info.textContent = `Trang ${currentPage} / ${totalPages}`;
+    }
+
+    if (previousButton) {
+        previousButton.disabled = currentPage <= 1;
+    }
+
+    if (nextButton) {
+        nextButton.disabled = currentPage >= totalPages;
+    }
+}
+
+async function loadConductScores() {
+    const tbody = document.getElementById('conductScoreTableBody');
+
+    if (!tbody) return;
+
+    tbody.innerHTML = `
+        <tr>
+            <td colspan="8" class="loading-cell">Đang tải dữ liệu...</td>
+        </tr>
+    `;
+
+    try {
+        const result = await apiRequest(`/conduct-scores?${getFilterParams()}`);
+        const records = getArray(result);
+
+        renderPagination(result);
+
+        if (records.length === 0) {
+            tbody.innerHTML = `
                 <tr>
-                    <td colspan="8" class="empty-cell">Chưa có dữ liệu điểm rèn luyện.</td>
+                    <td colspan="8" class="empty-cell">
+                        Chưa có dữ liệu điểm rèn luyện.
+                    </td>
                 </tr>
             `;
             return;
         }
 
-        elements.tableBody.innerHTML = data.map((item, index) => {
+        tbody.innerHTML = records.map((item, index) => {
             const student = item.studentId || {};
             const semester = item.semesterId || {};
-            const status = item.status;
 
-            let actions = '';
+            const studentCode = getStudentCode(student);
+            const studentName = getStudentName(student);
+            const semesterName = semester.semesterName || semester.semesterCode || '—';
+            const score = Number(item.totalScore || 0);
 
-            if (status !== 'Approved') {
-                actions += `<button class="btn-edit" data-action="edit" data-id="${item._id}">Sửa</button>`;
-            }
+            let actions = `
+                <button class="action-button view-button" data-action="view" data-id="${escapeHTML(item._id)}">
+                    Chi tiết
+                </button>
+                <button class="action-button delete-button" data-action="delete" data-id="${escapeHTML(item._id)}">
+                    Xóa
+                </button>
+            `;
 
-            if (status === 'Draft' || status === 'Rejected') {
-                actions += `<button class="btn-approve" data-action="submit" data-id="${item._id}">Gửi duyệt</button>`;
-            }
-
-            if (status === 'Submitted') {
-                actions += `
-                    <button class="btn-approve" data-action="approve" data-id="${item._id}">Duyệt</button>
-                    <button class="btn-reject" data-action="reject" data-id="${item._id}">Từ chối</button>
+            if (item.status !== 'Approved') {
+                actions = `
+                    <button class="action-button edit-button" data-action="edit" data-id="${escapeHTML(item._id)}">
+                        Sửa
+                    </button>
+                    ${actions}
                 `;
             }
 
-            actions += `<button class="btn-delete" data-action="delete" data-id="${item._id}">Xóa</button>`;
+            if (item.status === 'Submitted') {
+                actions += `
+                    <button class="action-button approve-button" data-action="approve" data-id="${escapeHTML(item._id)}">
+                        Duyệt
+                    </button>
+                    <button class="action-button reject-button" data-action="reject" data-id="${escapeHTML(item._id)}">
+                        Từ chối
+                    </button>
+                `;
+            } else if (item.status === 'Draft' || item.status === 'Rejected') {
+                actions += `
+                    <button class="action-button submit-button" data-action="submit" data-id="${escapeHTML(item._id)}">
+                        Gửi duyệt
+                    </button>
+                `;
+            }
 
             return `
                 <tr>
-                    <td>${(currentPage - 1) * PAGE_SIZE + index + 1}</td>
-                    <td>${escapeHTML(getStudentCode(student))}</td>
-                    <td>${escapeHTML(getStudentName(student))}</td>
-                    <td>${escapeHTML(getSemesterName(semester))}</td>
-                    <td><strong>${Number(item.totalScore || 0).toFixed(1)}</strong></td>
-                    <td>${escapeHTML(item.classification || getClassification(item.totalScore || 0))}</td>
-                    <td>${getStatusBadge(status)}</td>
-                    <td><div class="action-buttons">${actions}</div></td>
+                    <td>${(currentPage - 1) * 10 + index + 1}</td>
+                    <td>${escapeHTML(studentCode)}</td>
+                    <td>${escapeHTML(studentName)}</td>
+                    <td>${escapeHTML(semesterName)}</td>
+                    <td><strong>${score.toFixed(1)} / 10</strong></td>
+                    <td>${escapeHTML(item.classification || getClassification(score))}</td>
+                    <td>
+                        <span class="status-badge ${getStatusClass(item.status)}">
+                            ${escapeHTML(getStatusName(item.status))}
+                        </span>
+                    </td>
+                    <td class="action-cell">${actions}</td>
                 </tr>
             `;
         }).join('');
-    }
-
-    async function loadScores() {
-        elements.tableBody.innerHTML = `
-            <tr><td colspan="8" class="empty-cell">Đang tải dữ liệu...</td></tr>
+    } catch (error) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="8" class="empty-cell">${escapeHTML(error.message)}</td>
+            </tr>
         `;
-
-        const params = new URLSearchParams({
-            page: currentPage,
-            limit: PAGE_SIZE
-        });
-
-        if (elements.studentFilter.value) {
-            params.set('studentId', elements.studentFilter.value);
-        }
-
-        if (elements.semesterFilter.value) {
-            params.set('semesterId', elements.semesterFilter.value);
-        }
-
-        if (elements.statusFilter.value) {
-            params.set('status', elements.statusFilter.value);
-        }
-
-        try {
-            const result = await apiRequest(`/conduct-scores?${params.toString()}`);
-            renderTable(getArray(result));
-
-            totalPages = Number(result.totalPages || 1);
-
-            elements.paginationInfo.textContent =
-                `Trang ${currentPage} / ${totalPages}`;
-
-            elements.previousButton.disabled = currentPage <= 1;
-            elements.nextButton.disabled = currentPage >= totalPages;
-        } catch (error) {
-            elements.tableBody.innerHTML = `
-                <tr><td colspan="8" class="empty-cell">${escapeHTML(error.message)}</td></tr>
-            `;
-        }
     }
+}
 
-    async function loadStatistics() {
-        try {
-            const [all, approved, submitted] = await Promise.all([
-                apiRequest('/conduct-scores?limit=1'),
-                apiRequest('/conduct-scores?status=Approved&limit=1'),
-                apiRequest('/conduct-scores?status=Submitted&limit=1')
-            ]);
+function openModal() {
+    const modal = document.getElementById('conductScoreModal');
+    if (modal) modal.style.display = 'flex';
+}
 
-            const total = Number(all.total || 0);
-            const approvedTotal = Number(approved.total || 0);
-            const submittedTotal = Number(submitted.total || 0);
+function closeModal() {
+    const modal = document.getElementById('conductScoreModal');
+    if (modal) modal.style.display = 'none';
 
-            elements.totalScores.textContent = total;
-            elements.approvedScores.textContent = approvedTotal;
-            elements.submittedScores.textContent = submittedTotal;
-            elements.otherScores.textContent = Math.max(0, total - approvedTotal - submittedTotal);
-        } catch (error) {
-            console.error('Không thể tải thống kê:', error);
-        }
-    }
+    editingId = null;
+    clearMessage();
+}
 
-    function addCriterion(data = {}) {
-        const row = document.createElement('div');
-        row.className = 'criterion-row';
+function resetForm() {
+    const form = document.getElementById('conductScoreForm');
 
-        row.innerHTML = `
-            <input type="text" class="criterion-category" placeholder="Nhóm tiêu chí" value="${escapeHTML(data.category || '')}" required>
-            <input type="text" class="criterion-name" placeholder="Tên tiêu chí" value="${escapeHTML(data.criterion || '')}" required>
-            <input type="number" class="criterion-max" placeholder="Điểm tối đa" min="0" step="0.5" value="${data.maxScore ?? ''}" required>
-            <input type="number" class="criterion-score" placeholder="Điểm đạt" min="0" step="0.5" value="${data.score ?? ''}" required>
-            <input type="text" class="criterion-note" placeholder="Ghi chú" value="${escapeHTML(data.note || '')}">
-            <button type="button" class="remove-criterion" title="Xóa tiêu chí">&times;</button>
-        `;
+    if (form) form.reset();
 
-        elements.criterionList.appendChild(row);
+    const studentSelect = document.getElementById('studentId');
+    const semesterSelect = document.getElementById('semesterId');
+    const comment = document.getElementById('generalComment');
+    const saveButton = document.getElementById('saveButton');
 
-        row.querySelectorAll('input').forEach(input => {
-            input.addEventListener('input', updatePreview);
-        });
+    if (studentSelect) studentSelect.disabled = false;
+    if (semesterSelect) semesterSelect.disabled = false;
+    if (comment) comment.disabled = false;
+    if (saveButton) saveButton.style.display = '';
 
-        row.querySelector('.remove-criterion').addEventListener('click', () => {
-            row.remove();
-            updatePreview();
-        });
+    renderPresetCriteria();
+    clearMessage();
+}
 
-        updatePreview();
-    }
+function openCreateModal() {
+    editingId = null;
+    resetForm();
 
-    function getCriteriaFromForm() {
-        return [...elements.criterionList.querySelectorAll('.criterion-row')].map(row => ({
-            category: row.querySelector('.criterion-category').value.trim(),
-            criterion: row.querySelector('.criterion-name').value.trim(),
-            maxScore: Number(row.querySelector('.criterion-max').value),
-            score: Number(row.querySelector('.criterion-score').value),
-            note: row.querySelector('.criterion-note').value.trim()
-        }));
-    }
+    setText('modalTitle', 'Tạo bảng điểm rèn luyện');
 
-    function updatePreview() {
-        const criteria = getCriteriaFromForm();
-        const totalMax = criteria.reduce((sum, item) => sum + (item.maxScore || 0), 0);
-        const totalScore = criteria.reduce((sum, item) => sum + (item.score || 0), 0);
+    const saveButton = document.getElementById('saveButton');
+    if (saveButton) saveButton.textContent = 'Lưu bảng điểm';
 
-        elements.totalMaxScore.textContent = `${totalMax.toFixed(1)} / 100`;
-        elements.previewScore.textContent = totalScore.toFixed(1);
-        elements.previewClassification.textContent =
-            totalMax === 100 ? getClassification(totalScore) : 'Chưa xếp loại';
+    openModal();
+}
 
-        elements.totalMaxScore.style.color =
-            totalMax === 100 ? '#15803d' : '#b45309';
-    }
+async function openEditModal(id, readOnly = false) {
+    try {
+        const result = await apiRequest(`/conduct-scores/${id}`);
+        const item = result.data;
 
-    function resetForm() {
-        editingId = null;
-        elements.form.reset();
-        elements.scoreId.value = '';
-        elements.criterionList.innerHTML = '';
-        elements.formMessage.textContent = '';
-        elements.modalTitle.textContent = 'Tạo bảng điểm rèn luyện';
-        elements.saveButton.textContent = 'Lưu bảng điểm';
+        if (!item) throw new Error('Không tìm thấy bảng điểm.');
 
-        addCriterion({
-            category: 'Ý thức học tập',
-            criterion: 'Tham gia học tập đầy đủ',
-            maxScore: 20,
-            score: 0
-        });
-
-        addCriterion({
-            category: 'Chấp hành nội quy',
-            criterion: 'Thực hiện nội quy nhà trường',
-            maxScore: 20,
-            score: 0
-        });
-
-        addCriterion({
-            category: 'Hoạt động phong trào',
-            criterion: 'Tham gia hoạt động đoàn thể',
-            maxScore: 20,
-            score: 0
-        });
-
-        addCriterion({
-            category: 'Ý thức cộng đồng',
-            criterion: 'Tham gia hoạt động tình nguyện',
-            maxScore: 20,
-            score: 0
-        });
-
-        addCriterion({
-            category: 'Phẩm chất và trách nhiệm',
-            criterion: 'Tinh thần trách nhiệm và đạo đức',
-            maxScore: 20,
-            score: 0
-        });
-    }
-
-    function openModal() {
-        elements.modal.classList.add('show');
-        document.body.style.overflow = 'hidden';
-    }
-
-    function closeModal() {
-        elements.modal.classList.remove('show');
-        document.body.style.overflow = '';
-    }
-
-    function openCreateModal() {
+        editingId = id;
         resetForm();
-        openModal();
-    }
 
-    async function openEditModal(id) {
-        try {
-            const result = await apiRequest(`/conduct-scores/${id}`);
-            const item = result.data;
-
-            if (!item) throw new Error('Không tìm thấy bảng điểm.');
-
-            if (item.status === 'Approved') {
-                throw new Error('Bảng điểm đã duyệt không thể chỉnh sửa.');
-            }
-
-            resetForm();
-            editingId = id;
-
-            elements.modalTitle.textContent = 'Cập nhật điểm rèn luyện';
-            elements.saveButton.textContent = 'Cập nhật';
-            elements.studentId.value = item.studentId?._id || item.studentId || '';
-            elements.semesterId.value = item.semesterId?._id || item.semesterId || '';
-            elements.generalComment.value = item.generalComment || '';
-            elements.criterionList.innerHTML = '';
-
-            (item.criteria || []).forEach(criterion => addCriterion(criterion));
-
-            openModal();
-        } catch (error) {
-            alert(error.message);
-        }
-    }
-
-    async function saveConductScore(event) {
-        event.preventDefault();
-        elements.formMessage.textContent = '';
-
-        const criteria = getCriteriaFromForm();
-
-        if (!elements.studentId.value || !elements.semesterId.value) {
-            elements.formMessage.textContent = 'Vui lòng chọn sinh viên và học kỳ.';
-            return;
-        }
-
-        if (!criteria.length) {
-            elements.formMessage.textContent = 'Vui lòng thêm ít nhất một tiêu chí.';
-            return;
-        }
-
-        const invalid = criteria.some(item =>
-            !item.category ||
-            !item.criterion ||
-            !Number.isFinite(item.maxScore) ||
-            !Number.isFinite(item.score) ||
-            item.maxScore <= 0 ||
-            item.score < 0 ||
-            item.score > item.maxScore
+        setText(
+            'modalTitle',
+            readOnly ? 'Chi tiết bảng điểm rèn luyện' : 'Cập nhật bảng điểm rèn luyện'
         );
 
-        if (invalid) {
-            elements.formMessage.textContent =
-                'Vui lòng kiểm tra tên tiêu chí, điểm tối đa và điểm đạt.';
-            return;
+        document.getElementById('studentId').value =
+            item.studentId?._id || item.studentId || '';
+
+        document.getElementById('semesterId').value =
+            item.semesterId?._id || item.semesterId || '';
+
+        document.getElementById('generalComment').value = item.generalComment || '';
+
+        const scores = PRESET_CRITERIA.map((preset, index) => {
+            const existing = (item.criteria || []).find(criterion =>
+                criterion.category === preset.category
+            );
+
+            return {
+                score: existing?.score ?? item.criteria?.[index]?.score ?? 0
+            };
+        });
+
+        renderPresetCriteria(scores);
+
+        const disabled = readOnly || item.status === 'Approved';
+
+        document.getElementById('studentId').disabled = disabled;
+        document.getElementById('semesterId').disabled = disabled;
+        document.getElementById('generalComment').disabled = disabled;
+
+        document.querySelectorAll('.criterion-score-input').forEach(input => {
+            input.disabled = disabled;
+        });
+
+        const saveButton = document.getElementById('saveButton');
+        if (saveButton) {
+            saveButton.style.display = disabled ? 'none' : '';
+            saveButton.textContent = 'Lưu thay đổi';
         }
 
-        const totalMax = criteria.reduce((sum, item) => sum + item.maxScore, 0);
+        openModal();
+    } catch (error) {
+        alert(error.message);
+    }
+}
 
-        if (Math.abs(totalMax - 100) > 0.001) {
-            elements.formMessage.textContent =
-                `Tổng điểm tối đa hiện tại là ${totalMax}. Tổng phải bằng 100 điểm.`;
-            return;
-        }
+async function saveConductScore(event) {
+    event.preventDefault();
+    clearMessage();
 
-        const payload = {
-            studentId: elements.studentId.value,
-            semesterId: elements.semesterId.value,
-            criteria,
-            generalComment: elements.generalComment.value.trim()
-        };
+    const studentId = document.getElementById('studentId').value;
+    const semesterId = document.getElementById('semesterId').value;
+    const criteria = getEnteredCriteria();
+    const generalComment = document.getElementById('generalComment').value.trim();
 
-        try {
-            elements.saveButton.disabled = true;
-            elements.saveButton.textContent = 'Đang lưu...';
-
-            if (editingId) {
-                await apiRequest(`/conduct-scores/${editingId}`, {
-                    method: 'PUT',
-                    body: JSON.stringify(payload)
-                });
-            } else {
-                await apiRequest('/conduct-scores', {
-                    method: 'POST',
-                    body: JSON.stringify(payload)
-                });
-            }
-
-            closeModal();
-            await Promise.all([loadScores(), loadStatistics()]);
-        } catch (error) {
-            elements.formMessage.textContent = error.message;
-        } finally {
-            elements.saveButton.disabled = false;
-            elements.saveButton.textContent = editingId ? 'Cập nhật' : 'Lưu bảng điểm';
-        }
+    if (!studentId || !semesterId) {
+        showMessage('Vui lòng chọn sinh viên và học kỳ.');
+        return;
     }
 
-    async function changeStatus(id, status) {
-        const messages = {
-            Submitted: 'Gửi bảng điểm này để chờ phê duyệt?',
-            Approved: 'Xác nhận phê duyệt bảng điểm này?',
-            Rejected: 'Xác nhận từ chối bảng điểm này?'
-        };
+    const invalid = criteria.some(item =>
+        !Number.isFinite(item.score) ||
+        item.score < 0 ||
+        item.score > item.maxScore
+    );
 
-        if (!confirm(messages[status] || 'Xác nhận thay đổi trạng thái?')) return;
+    if (invalid) {
+        showMessage('Mỗi tiêu chí chỉ được nhập từ 0 đến 2 điểm.');
+        return;
+    }
 
-        try {
-            await apiRequest(`/conduct-scores/${id}/status`, {
-                method: 'PATCH',
-                body: JSON.stringify({ status })
+    const maxTotal = criteria.reduce((sum, item) => sum + item.maxScore, 0);
+
+    if (Math.abs(maxTotal - 10) > 0.01) {
+        showMessage('Tổng điểm tối đa của các tiêu chí phải bằng 10.');
+        return;
+    }
+
+    const totalScore = criteria.reduce((sum, item) => sum + item.score, 0);
+
+    if (totalScore > 10) {
+        showMessage('Tổng điểm không được vượt quá 10.');
+        return;
+    }
+
+    const payload = {
+        studentId,
+        semesterId,
+        criteria,
+        generalComment
+    };
+
+    const saveButton = document.getElementById('saveButton');
+
+    try {
+        if (saveButton) {
+            saveButton.disabled = true;
+            saveButton.textContent = 'Đang lưu...';
+        }
+
+        if (editingId) {
+            await apiRequest(`/conduct-scores/${editingId}`, {
+                method: 'PUT',
+                body: JSON.stringify(payload)
             });
-
-            await Promise.all([loadScores(), loadStatistics()]);
-        } catch (error) {
-            alert(error.message);
-        }
-    }
-
-    async function deleteConductScore(id) {
-        if (!confirm('Bạn có chắc chắn muốn xóa bảng điểm rèn luyện này?')) return;
-
-        try {
-            await apiRequest(`/conduct-scores/${id}`, {
-                method: 'DELETE'
+        } else {
+            await apiRequest('/conduct-scores', {
+                method: 'POST',
+                body: JSON.stringify(payload)
             });
+        }
 
-            await Promise.all([loadScores(), loadStatistics()]);
-        } catch (error) {
-            alert(error.message);
+        closeModal();
+        await refreshPage();
+    } catch (error) {
+        showMessage(error.message);
+    } finally {
+        if (saveButton) {
+            saveButton.disabled = false;
+            saveButton.textContent = editingId ? 'Lưu thay đổi' : 'Lưu bảng điểm';
         }
     }
+}
 
-    async function handleTableAction(event) {
-        const button = event.target.closest('button[data-action]');
+async function changeStatus(id, status) {
+    const messages = {
+        Submitted: 'Gửi bảng điểm này để chờ duyệt?',
+        Approved: 'Bạn có chắc chắn muốn phê duyệt bảng điểm này?',
+        Rejected: 'Bạn có chắc chắn muốn từ chối bảng điểm này?'
+    };
+
+    if (!confirm(messages[status] || 'Xác nhận thay đổi trạng thái?')) return;
+
+    try {
+        await apiRequest(`/conduct-scores/${id}/status`, {
+            method: 'PATCH',
+            body: JSON.stringify({ status })
+        });
+
+        await refreshPage();
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+async function deleteConductScore(id) {
+    if (!confirm('Bạn có chắc chắn muốn xóa bảng điểm này không?')) return;
+
+    try {
+        await apiRequest(`/conduct-scores/${id}`, {
+            method: 'DELETE'
+        });
+
+        await refreshPage();
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+async function refreshPage() {
+    await Promise.all([
+        loadConductScores(),
+        loadStatistics()
+    ]);
+}
+
+function setupEvents() {
+    document.getElementById('conductScoreForm')?.addEventListener(
+        'submit',
+        saveConductScore
+    );
+
+    document.getElementById('filterButton')?.addEventListener('click', () => {
+        currentPage = 1;
+        loadConductScores();
+    });
+
+    document.getElementById('resetFilterButton')?.addEventListener('click', () => {
+        document.getElementById('studentFilter').value = '';
+        document.getElementById('semesterFilter').value = '';
+        document.getElementById('statusFilter').value = '';
+        currentPage = 1;
+        refreshPage();
+    });
+
+    document.getElementById('refreshButton')?.addEventListener('click', refreshPage);
+
+    document.getElementById('closeModalButton')?.addEventListener('click', closeModal);
+    document.getElementById('cancelModalButton')?.addEventListener('click', closeModal);
+
+    document.getElementById('addConductScoreButton')?.addEventListener(
+        'click',
+        openCreateModal
+    );
+
+    document.getElementById('conductScoreTableBody')?.addEventListener('click', event => {
+        const button = event.target.closest('[data-action]');
         if (!button) return;
 
-        const { action, id } = button.dataset;
+        const id = button.dataset.id;
+        const action = button.dataset.action;
 
-        if (action === 'edit') {
-            await openEditModal(id);
-        } else if (action === 'delete') {
-            await deleteConductScore(id);
-        } else if (action === 'submit') {
-            await changeStatus(id, 'Submitted');
-        } else if (action === 'approve') {
-            await changeStatus(id, 'Approved');
-        } else if (action === 'reject') {
-            await changeStatus(id, 'Rejected');
+        if (action === 'edit') openEditModal(id);
+        if (action === 'view') openEditModal(id, true);
+        if (action === 'delete') deleteConductScore(id);
+        if (action === 'submit') changeStatus(id, 'Submitted');
+        if (action === 'approve') changeStatus(id, 'Approved');
+        if (action === 'reject') changeStatus(id, 'Rejected');
+    });
+
+    document.getElementById('previousPageButton')?.addEventListener('click', () => {
+        if (currentPage > 1) {
+            currentPage--;
+            loadConductScores();
         }
+    });
+
+    document.getElementById('nextPageButton')?.addEventListener('click', () => {
+        if (currentPage < totalPages) {
+            currentPage++;
+            loadConductScores();
+        }
+    });
+
+    document.getElementById('conductScoreModal')?.addEventListener('click', event => {
+        if (event.target.id === 'conductScoreModal') {
+            closeModal();
+        }
+    });
+}
+
+async function initialize() {
+    if (!token) {
+        window.location.replace('/login.html');
+        return;
     }
 
-    function bindEvents() {
-        elements.addButton.addEventListener('click', openCreateModal);
-        elements.refreshButton.addEventListener('click', () => {
-            loadScores();
-            loadStatistics();
-        });
+    try {
+        const result = await apiRequest('/auth/me');
 
-        elements.filterButton.addEventListener('click', () => {
-            currentPage = 1;
-            loadScores();
-        });
-
-        elements.previousButton.addEventListener('click', () => {
-            if (currentPage > 1) {
-                currentPage--;
-                loadScores();
-            }
-        });
-
-        elements.nextButton.addEventListener('click', () => {
-            if (currentPage < totalPages) {
-                currentPage++;
-                loadScores();
-            }
-        });
-
-        elements.closeModalButton.addEventListener('click', closeModal);
-        elements.cancelModalButton.addEventListener('click', closeModal);
-        elements.addCriterionButton.addEventListener('click', () => addCriterion());
-        elements.form.addEventListener('submit', saveConductScore);
-        elements.tableBody.addEventListener('click', handleTableAction);
-
-        elements.modal.addEventListener('click', event => {
-            if (event.target === elements.modal) closeModal();
-        });
-
-        document.addEventListener('keydown', event => {
-            if (event.key === 'Escape') closeModal();
-        });
-    }
-
-    async function initialize() {
-        if (!token) {
-            alert('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
-            window.location.href = '/login.html';
+        if (result.data?.role !== 'Admin') {
+            window.location.replace('/dashboard.html');
             return;
         }
 
-        try {
-            const userResult = await apiRequest('/auth/me');
-            const user = userResult.data || userResult.user || {};
+        setupEvents();
 
-            if (user.role !== 'Admin') {
-                alert('Bạn không có quyền truy cập chức năng này.');
-                window.location.href = '/dashboard.html';
-                return;
-            }
+        await Promise.all([
+            loadStudents(),
+            loadSemesters()
+        ]);
 
-            bindEvents();
-            await loadReferences();
-            await Promise.all([loadScores(), loadStatistics()]);
-        } catch (error) {
-            console.error(error);
-            alert(`Không thể khởi tạo trang: ${error.message}`);
-        }
+        renderPresetCriteria();
+        await refreshPage();
+    } catch (error) {
+        console.error('Lỗi khởi tạo quản lý điểm rèn luyện:', error);
+        alert(error.message);
     }
+}
 
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initialize);
+} else {
     initialize();
-})();
+}

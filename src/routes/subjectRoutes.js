@@ -10,16 +10,52 @@ const {
     deleteSubject
 } = require('../controllers/subjectController');
 
+const {
+    syncSubjectsFromCurriculum
+} = require('../controllers/subjectSyncController');
+
 const { protect, authorize } = require('../middleware/authMiddleware');
 
-router.get('/', protect, authorize('Admin', 'Teacher'), getSubjects);
+router.post(
+    '/sync-curriculum',
+    protect,
+    authorize('Admin'),
+    syncSubjectsFromCurriculum
+);
 
-router.get('/:id', protect, authorize('Admin', 'Teacher'), getSubjectById);
+router.get(
+    '/',
+    protect,
+    authorize('Admin', 'Teacher'),
+    getSubjects
+);
 
-router.post('/', protect, authorize('Admin'), createSubject);
+router.get(
+    '/:id',
+    protect,
+    authorize('Admin', 'Teacher'),
+    getSubjectById
+);
 
-router.put('/:id', protect, authorize('Admin'), updateSubject);
+router.post(
+    '/',
+    protect,
+    authorize('Admin'),
+    createSubject
+);
 
-router.delete('/:id', protect, authorize('Admin'), deleteSubject);
+router.put(
+    '/:id',
+    protect,
+    authorize('Admin'),
+    updateSubject
+);
+
+router.delete(
+    '/:id',
+    protect,
+    authorize('Admin'),
+    deleteSubject
+);
 
 module.exports = router;

@@ -1,5 +1,92 @@
-
 const Curriculum = require('../models/Curriculum');
+const Subject = require('../models/Subject');
+
+const getSubjectMap = async (courses) => {
+    const subjectIds = courses
+        .map(course => course.subjectId)
+        .filter(Boolean);
+
+    const subjectCodes = courses
+        .map(course => course.courseCode)
+        .filter(Boolean);
+
+    const conditions = [];
+
+    if (subjectIds.length > 0) {
+        conditions.push({
+            _id: { $in: subjectIds }
+        });
+    }
+
+    if (subjectCodes.length > 0) {
+        conditions.push({
+            subjectCode: {
+                $in: subjectCodes.map(code => code.trim().toUpperCase())
+            }
+        });
+    }
+
+    if (conditions.length === 0) {
+        return new Map();
+    }
+
+    const subjects = await Subject.find({
+        $or: conditions
+    }).select('subjectCode subjectName credits status');
+
+    const subjectMap = new Map();
+
+    subjects.forEach(subject => {
+        subjectMap.set(
+            subject.subjectCode.toUpperCase(),
+            subject
+        );
+    });
+
+    return subjectMap;
+};
+
+const formatCourses = async (courses) => {
+    const subjectMap = await getSubjectMap(courses);
+
+    return courses.map(course => {
+        const item = course.toObject();
+
+        let subject = null;
+
+        if (item.subjectId && item.subjectId.subjectCode) {
+            subject = item.subjectId;
+        }
+
+        if (!subject && item.subjectId) {
+            subject = [...subjectMap.values()].find(
+                current => current._id.toString() === item.subjectId.toString()
+            );
+        }
+
+        if (!subject && item.courseCode) {
+            subject = subjectMap.get(
+                item.courseCode.trim().toUpperCase()
+            );
+        }
+
+        if (subject) {
+            item.subjectId = subject._id.toString();
+            item.courseCode = subject.subjectCode;
+            item.courseName = subject.subjectName;
+            item.credits = subject.credits;
+            item.subjectStatus = subject.status;
+        } else {
+            item.subjectId = item.subjectId
+                ? item.subjectId.toString()
+                : null;
+
+            item.subjectStatus = null;
+        }
+
+        return item;
+    });
+};
 
 const getCurriculum = async (req, res) => {
     try {
@@ -12,15 +99,17 @@ const getCurriculum = async (req, res) => {
         if (!curriculum) {
             return res.status(404).json({
                 success: false,
-                message: 'Chua co chuong trinh dao tao'
+                message: 'Không tìm thấy chương trình đào tạo đang hoạt động'
             });
         }
 
-        let courses = curriculum.courses;
+        let courses = await formatCourses(curriculum.courses);
 
         if (semesterNumber) {
-            courses = courses.filter(course =>
-                course.semesterNumber === Number(semesterNumber)
+            const semester = Number(semesterNumber);
+
+            courses = courses.filter(
+                course => course.semesterNumber === semester
             );
         }
 
@@ -28,8 +117,8 @@ const getCurriculum = async (req, res) => {
             const search = keyword.trim().toLowerCase();
 
             courses = courses.filter(course =>
-                course.courseCode.toLowerCase().includes(search) ||
-                course.courseName.toLowerCase().includes(search)
+                String(course.courseCode || '').toLowerCase().includes(search) ||
+                String(course.courseName || '').toLowerCase().includes(search)
             );
         }
 
@@ -42,11 +131,11 @@ const getCurriculum = async (req, res) => {
         }
 
         const totalCredits = courses.reduce(
-            (total, course) => total + course.credits,
+            (total, course) => total + Number(course.credits || 0),
             0
         );
 
-        res.status(200).json({
+        return res.status(200).json({
             success: true,
             data: {
                 program: {
@@ -66,9 +155,12 @@ const getCurriculum = async (req, res) => {
             }
         });
     } catch (error) {
-        res.status(500).json({
+        console.error('Lỗi lấy chương trình đào tạo:', error);
+
+        return res.status(500).json({
             success: false,
-            message: error.message
+            message: 'Lỗi máy chủ khi lấy chương trình đào tạo',
+            error: error.message
         });
     }
 };
@@ -77,12 +169,14 @@ const getCurriculumBySemester = async (req, res) => {
     try {
         const semesterNumber = Number(req.params.semesterNumber);
 
-        if (!Number.isInteger(semesterNumber) ||
+        if (
+            !Number.isInteger(semesterNumber) ||
             semesterNumber < 1 ||
-            semesterNumber > 7) {
+            semesterNumber > 7
+        ) {
             return res.status(400).json({
                 success: false,
-                message: 'Hoc ky khong hop le'
+                message: 'Học kỳ phải nằm trong khoảng từ 1 đến 7'
             });
         }
 
@@ -93,28 +187,35 @@ const getCurriculumBySemester = async (req, res) => {
         if (!curriculum) {
             return res.status(404).json({
                 success: false,
-                message: 'Chua co chuong trinh dao tao'
+                message: 'Không tìm thấy chương trình đào tạo đang hoạt động'
             });
         }
 
-        const courses = curriculum.courses.filter(
+        const semesterCourses = curriculum.courses.filter(
             course => course.semesterNumber === semesterNumber
         );
 
-        res.status(200).json({
+        const courses = await formatCourses(semesterCourses);
+
+        const totalCredits = courses.reduce(
+            (total, course) => total + Number(course.credits || 0),
+            0
+        );
+
+        return res.status(200).json({
             success: true,
             semesterNumber,
             total: courses.length,
-            totalCredits: courses.reduce(
-                (total, course) => total + course.credits,
-                0
-            ),
+            totalCredits,
             data: courses
         });
     } catch (error) {
-        res.status(500).json({
+        console.error('Lỗi lấy chương trình đào tạo theo học kỳ:', error);
+
+        return res.status(500).json({
             success: false,
-            message: error.message
+            message: 'Lỗi máy chủ khi lấy chương trình đào tạo theo học kỳ',
+            error: error.message
         });
     }
 };
