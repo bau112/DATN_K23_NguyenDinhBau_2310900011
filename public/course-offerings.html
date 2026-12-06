@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -14,12 +15,11 @@
                 <div>
                     <div class="heading-label">ĐÀO TẠO</div>
                     <h1>Quản lý học phần mở</h1>
-                    <p>Quản lý các học phần được mở theo học kỳ, lớp học và giảng viên phụ trách.</p>
+                    <p>Quản lý học phần theo học kỳ, lớp sinh viên, giảng viên và lịch học.</p>
                 </div>
-
                 <button class="add-button" id="addCourseButton">
                     <span>＋</span>
-                    Thêm học phần
+                    Mở lớp học phần
                 </button>
             </div>
 
@@ -33,7 +33,6 @@
                         <strong id="totalCourses">0</strong>
                     </div>
                 </div>
-
                 <div class="stat-card">
                     <div class="stat-icon green">✓</div>
                     <div>
@@ -41,7 +40,6 @@
                         <strong id="openCourses">0</strong>
                     </div>
                 </div>
-
                 <div class="stat-card">
                     <div class="stat-icon orange">Ⅱ</div>
                     <div>
@@ -49,7 +47,6 @@
                         <strong id="closedCourses">0</strong>
                     </div>
                 </div>
-
                 <div class="stat-card">
                     <div class="stat-icon purple">▣</div>
                     <div>
@@ -70,30 +67,26 @@
                 <div class="filter-grid">
                     <div class="form-group keyword-group">
                         <label for="keyword">Từ khóa</label>
-                        <input type="text" id="keyword" placeholder="Nhập mã học phần...">
+                        <input type="text" id="keyword" placeholder="Nhập mã học phần hoặc môn học...">
                     </div>
-
                     <div class="form-group">
                         <label for="semesterFilter">Học kỳ</label>
                         <select id="semesterFilter">
                             <option value="">Tất cả học kỳ</option>
                         </select>
                     </div>
-
                     <div class="form-group">
-                        <label for="classFilter">Lớp học</label>
+                        <label for="classFilter">Lớp sinh viên</label>
                         <select id="classFilter">
-                            <option value="">Tất cả lớp học</option>
+                            <option value="">Tất cả lớp</option>
                         </select>
                     </div>
-
                     <div class="form-group">
                         <label for="teacherFilter">Giảng viên</label>
                         <select id="teacherFilter">
                             <option value="">Tất cả giảng viên</option>
                         </select>
                     </div>
-
                     <div class="form-group">
                         <label for="statusFilter">Trạng thái</label>
                         <select id="statusFilter">
@@ -103,7 +96,6 @@
                             <option value="Completed">Đã hoàn thành</option>
                         </select>
                     </div>
-
                     <div class="filter-actions">
                         <button class="search-button" id="searchButton">Tìm kiếm</button>
                         <button class="reset-button" id="resetButton">Đặt lại</button>
@@ -128,7 +120,7 @@
                                 <th>Mã học phần</th>
                                 <th>Môn học</th>
                                 <th>Học kỳ</th>
-                                <th>Lớp học</th>
+                                <th>Lớp sinh viên</th>
                                 <th>Giảng viên</th>
                                 <th>Sĩ số tối đa</th>
                                 <th>Trạng thái</th>
@@ -160,26 +152,36 @@
             <div class="modal-header">
                 <div>
                     <span class="modal-eyebrow">QUẢN LÝ ĐÀO TẠO</span>
-                    <h2 id="modalTitle">Thêm học phần mới</h2>
-                    <p>Nhập thông tin học phần và lịch học</p>
+                    <h2 id="modalTitle">Mở lớp học phần mới</h2>
+                    <p>Chọn dữ liệu đào tạo có sẵn để tạo lớp học phần</p>
                 </div>
                 <button class="close-button" id="closeModalButton" type="button">×</button>
             </div>
 
             <form id="courseForm">
-                <div class="form-section-title">Thông tin học phần</div>
+                <div class="form-section-title">1. Thông tin môn học</div>
 
                 <div class="form-grid">
-                    <div class="form-group">
-                        <label for="courseCode">Mã học phần <span>*</span></label>
-                        <input type="text" id="courseCode" required maxlength="30" placeholder="VD: LTCB_HK1_2026">
+                    <div class="form-group full-width">
+                        <label for="subjectId">Chọn môn học <span>*</span></label>
+                        <select id="subjectId" required>
+                            <option value="">Đang tải danh sách môn học...</option>
+                        </select>
                     </div>
 
-                    <div class="form-group">
-                        <label for="subjectId">Môn học <span>*</span></label>
-                        <select id="subjectId" required>
-                            <option value="">Chọn môn học</option>
-                        </select>
+                    <div class="subject-information" id="subjectInformation">
+                        <div class="subject-info-item">
+                            <span>Mã môn học</span>
+                            <strong id="selectedSubjectCode">Chưa chọn</strong>
+                        </div>
+                        <div class="subject-info-item">
+                            <span>Tên môn học</span>
+                            <strong id="selectedSubjectName">Chưa chọn</strong>
+                        </div>
+                        <div class="subject-info-item">
+                            <span>Số tín chỉ</span>
+                            <strong id="selectedSubjectCredits">—</strong>
+                        </div>
                     </div>
 
                     <div class="form-group">
@@ -190,9 +192,9 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="classId">Lớp học <span>*</span></label>
+                        <label for="classId">Lớp sinh viên <span>*</span></label>
                         <select id="classId" required>
-                            <option value="">Chọn lớp học</option>
+                            <option value="">Chọn lớp sinh viên</option>
                         </select>
                     </div>
 
@@ -208,6 +210,12 @@
                         <input type="number" id="maxStudents" min="1" max="500" value="50" required>
                     </div>
 
+                    <div class="generated-code-box full-width" id="generatedCodeBox">
+                        <span>Mã học phần</span>
+                        <strong id="generatedCourseCode">Mã sẽ được tự động tạo khi lưu</strong>
+                        <small>Hệ thống tự sinh mã theo môn học, học kỳ và lớp sinh viên.</small>
+                    </div>
+
                     <div class="form-group" id="statusGroup">
                         <label for="courseStatus">Trạng thái</label>
                         <select id="courseStatus">
@@ -220,7 +228,7 @@
 
                 <div class="schedule-heading">
                     <div>
-                        <div class="form-section-title">Lịch học</div>
+                        <div class="form-section-title">2. Lịch học</div>
                         <p>Có thể thêm nhiều buổi học cho một học phần</p>
                     </div>
                     <button type="button" class="add-schedule-button" id="addScheduleButton">＋ Thêm lịch</button>
@@ -232,7 +240,7 @@
 
                 <div class="form-actions">
                     <button type="button" class="cancel-button" id="cancelButton">Hủy</button>
-                    <button type="submit" class="save-button" id="saveButton">Lưu học phần</button>
+                    <button type="submit" class="save-button" id="saveButton">Tạo học phần</button>
                 </div>
             </form>
         </div>

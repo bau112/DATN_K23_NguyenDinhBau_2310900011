@@ -112,10 +112,9 @@ Teacher: [
             ['★', 'Điểm rèn luyện', '/conduct-scores.html'],
             ['▦', 'Lịch học', '/schedule.html'],
             ['◷', 'Lịch thi', '/exam-schedule.html'],
-            ['＋', 'Đăng ký học', '/course-registration.html'],
             ['₫', 'Xem học phí', '/tuition.html'],
             ['⚑', 'Cảnh báo học vụ', '/academic-warnings.html'],
-            ['✉', 'Phản hồi với nhà trường', '/feedback.html']
+            ['✉', 'Phản hồi với nhà trường', '/feedback.html'],
         ]
     };
 
