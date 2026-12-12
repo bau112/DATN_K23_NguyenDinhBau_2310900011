@@ -73,6 +73,16 @@
                         </div>
                     </div>
 
+                    <div class="forgot-password-row">
+                        <button
+                            type="button"
+                            id="forgotPasswordButton"
+                            class="forgot-password-link"
+                        >
+                            Quên mật khẩu?
+                        </button>
+                    </div>
+
                     <div id="authMessage" class="auth-message"></div>
 
                     <button type="submit" class="submit-button" id="loginButton">
@@ -82,6 +92,130 @@
             </div>
         </section>
     </main>
+
+    <div id="forgotPasswordModal" class="forgot-password-modal">
+        <div id="forgotPasswordOverlay" class="forgot-password-overlay"></div>
+
+        <div class="forgot-password-content">
+            <div class="forgot-password-header">
+                <div>
+                    <span class="eyebrow">NTU STUDENT MANAGEMENT</span>
+                    <h2>Khôi phục mật khẩu</h2>
+                </div>
+
+                <button
+                    type="button"
+                    id="closeForgotPassword"
+                    class="forgot-password-close"
+                    aria-label="Đóng"
+                >×</button>
+            </div>
+
+            <div class="forgot-password-progress">
+                <span class="forgot-step active" id="stepIndicator1">1</span>
+                <span class="forgot-progress-line"></span>
+                <span class="forgot-step" id="stepIndicator2">2</span>
+                <span class="forgot-progress-line"></span>
+                <span class="forgot-step" id="stepIndicator3">3</span>
+            </div>
+
+            <div id="forgotEmailStep" class="forgot-password-step">
+                <h3>Nhập email tài khoản</h3>
+                <p>Chúng tôi sẽ gửi mã xác nhận OTP đến địa chỉ email đã đăng ký.</p>
+
+                <form id="forgotPasswordForm">
+                    <div class="form-group">
+                        <label for="forgotEmail">Địa chỉ email</label>
+                        <input
+                            type="email"
+                            id="forgotEmail"
+                            placeholder="Nhập email của bạn"
+                            autocomplete="email"
+                            required
+                        >
+                    </div>
+
+                    <button type="submit" id="sendOtpButton" class="submit-button">
+                        Gửi mã xác nhận
+                    </button>
+                </form>
+            </div>
+
+            <div id="verifyOtpStep" class="forgot-password-step" hidden>
+                <h3>Xác minh mã OTP</h3>
+                <p>Vui lòng nhập mã OTP gồm 6 chữ số được gửi đến email của bạn.</p>
+
+                <form id="verifyOtpForm">
+                    <div class="form-group">
+                        <label for="otpCode">Mã OTP</label>
+                        <input
+                            type="text"
+                            id="otpCode"
+                            placeholder="Nhập mã OTP gồm 6 chữ số"
+                            inputmode="numeric"
+                            maxlength="6"
+                            autocomplete="one-time-code"
+                            required
+                        >
+                    </div>
+
+                    <button type="submit" id="verifyOtpButton" class="submit-button">
+                        Xác nhận OTP
+                    </button>
+                </form>
+
+                <div class="resend-otp-wrapper">
+                    <span>Chưa nhận được mã?</span>
+                    <button type="button" id="resendOtpButton">
+                        Gửi lại mã OTP
+                    </button>
+                </div>
+            </div>
+
+            <div id="resetPasswordStep" class="forgot-password-step" hidden>
+                <h3>Tạo mật khẩu mới</h3>
+                <p>Nhập mật khẩu mới để hoàn tất quá trình khôi phục tài khoản.</p>
+
+                <form id="resetPasswordForm">
+                    <div class="form-group">
+                        <label for="resetNewPassword">Mật khẩu mới</label>
+                        <input
+                            type="password"
+                            id="resetNewPassword"
+                            placeholder="Nhập mật khẩu mới"
+                            minlength="8"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="resetConfirmPassword">Xác nhận mật khẩu</label>
+                        <input
+                            type="password"
+                            id="resetConfirmPassword"
+                            placeholder="Nhập lại mật khẩu mới"
+                            minlength="8"
+                            required
+                        >
+                    </div>
+
+                    <button type="submit" id="resetPasswordButton" class="submit-button">
+                        Đặt lại mật khẩu
+                    </button>
+                </form>
+            </div>
+
+            <div id="forgotPasswordMessage" class="forgot-password-message"></div>
+
+            <button
+                type="button"
+                id="backToLoginButton"
+                class="back-to-login-button"
+            >
+                Quay lại đăng nhập
+            </button>
+        </div>
+    </div>
 
     <script src="/js/auth.js"></script>
 

@@ -1,0 +1,101 @@
+ 
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lịch thi | Cổng thông tin sinh viên NTU</title>
+    <link rel="stylesheet" href="/css/common.css">
+    <link rel="stylesheet" href="/css/exam-schedule.css">
+</head>
+<body>
+    <div class="page">
+        <main class="content exam-page">
+            <section class="page-heading">
+                <div>
+                    <span class="heading-label">CỔNG THÔNG TIN SINH VIÊN</span>
+                    <h1>Lịch thi</h1>
+                    <p class="heading-description">Theo dõi lịch thi các học phần đã được nhà trường xếp lịch.</p>
+                </div>
+                <button type="button" class="refresh-button" id="refreshButton">↻ Làm mới</button>
+            </section>
+
+            <section class="exam-summary">
+                <article class="summary-card">
+                    <div class="summary-icon">▤</div>
+                    <div><span>Tổng số kỳ thi</span><strong id="totalExams">0</strong></div>
+                </article>
+                <article class="summary-card">
+                    <div class="summary-icon upcoming">◷</div>
+                    <div><span>Sắp diễn ra</span><strong id="upcomingExams">0</strong></div>
+                </article>
+                <article class="summary-card">
+                    <div class="summary-icon completed">✓</div>
+                    <div><span>Đã hoàn thành</span><strong id="completedExams">0</strong></div>
+                </article>
+            </section>
+
+            <section class="exam-panel">
+                <div class="panel-heading">
+                    <div>
+                        <h2>Danh sách lịch thi</h2>
+                        <p id="resultCount">Đang tải dữ liệu...</p>
+                    </div>
+                </div>
+
+                <div class="filter-grid">
+                    <div class="filter-group search-group">
+                        <label for="keyword">Tìm kiếm</label>
+                        <input type="search" id="keyword" placeholder="Mã học phần, tên môn học, phòng thi...">
+                    </div>
+                    <div class="filter-group">
+                        <label for="semesterFilter">Học kỳ</label>
+                        <select id="semesterFilter">
+                            <option value="">Tất cả học kỳ</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="periodFilter">Đợt thi</label>
+                        <select id="periodFilter">
+                            <option value="">Tất cả đợt thi</option>
+                            <option value="Midterm">Giữa kỳ</option>
+                            <option value="Final">Cuối kỳ</option>
+                            <option value="Retake">Thi lại</option>
+                            <option value="Other">Khác</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="statusFilter">Trạng thái</label>
+                        <select id="statusFilter">
+                            <option value="">Tất cả trạng thái</option>
+                            <option value="Scheduled">Đã lên lịch</option>
+                            <option value="Completed">Đã hoàn thành</option>
+                            <option value="Cancelled">Đã hủy</option>
+                        </select>
+                    </div>
+                    <div class="filter-actions">
+                        <button type="button" id="resetFilter" class="reset-button">Đặt lại</button>
+                    </div>
+                </div>
+
+                <div id="errorMessage" class="exam-message error-message" hidden></div>
+                <div id="loadingState" class="exam-state">Đang tải lịch thi...</div>
+                <div id="emptyState" class="exam-state" hidden>
+                    <div class="empty-icon">▤</div>
+                    <strong>Chưa có lịch thi</strong>
+                    <p>Hiện tại chưa có lịch thi phù hợp với điều kiện tìm kiếm.</p>
+                </div>
+
+                <div id="examList" class="exam-list"></div>
+            </section>
+
+            <div class="exam-note">
+                <strong>Lưu ý:</strong> Sinh viên cần kiểm tra kỹ ngày thi, giờ thi và phòng thi. Có mặt trước giờ thi theo quy định của nhà trường.
+            </div>
+        </main>
+    </div>
+
+    <script src="/js/portal-shell.js"></script>
+    <script src="/js/exam-schedule.js"></script>
+</body>
+</html>

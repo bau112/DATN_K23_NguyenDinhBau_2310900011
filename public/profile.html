@@ -5,8 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Thông tin cá nhân | NTU</title>
-<link rel="stylesheet" href="/css/common.css">
-<link rel="stylesheet" href="/css/profile.css">
+    <link rel="stylesheet" href="/css/common.css">
+    <link rel="stylesheet" href="/css/profile.css">
 </head>
 <body>
     <div class="profile-page">
@@ -137,6 +137,101 @@
                     </div>
                 </div>
             </section>
+
+            <section class="information-section account-section">
+                <div class="section-heading">
+                    <div>
+                        <span class="section-number">04</span>
+                        <h3>Thông tin tài khoản</h3>
+                    </div>
+                </div>
+
+                <div class="account-content">
+                    <div class="account-description">
+                        <strong>Bảo mật tài khoản</strong>
+                        <p>
+                            Bạn có thể thay đổi mật khẩu để bảo vệ tài khoản
+                            và thông tin cá nhân của mình.
+                        </p>
+                    </div>
+
+                    <button type="button" id="changePasswordButton" class="change-password-button">
+                        Đổi mật khẩu
+                    </button>
+                </div>
+            </section>
+
+            <div id="changePasswordModal" class="password-modal hidden">
+                <div class="password-modal-overlay" id="closePasswordModal"></div>
+
+                <div class="password-modal-content">
+                    <div class="password-modal-header">
+                        <div>
+                            <span class="eyebrow">BẢO MẬT TÀI KHOẢN</span>
+                            <h2>Đổi mật khẩu</h2>
+                            <p>Cập nhật mật khẩu mới cho tài khoản sinh viên.</p>
+                        </div>
+                        <button type="button" id="cancelPasswordButton" class="modal-close-button" aria-label="Đóng">
+                            ×
+                        </button>
+                    </div>
+
+                    <form id="changePasswordForm">
+                        <div class="password-field">
+                            <label for="currentPassword">Mật khẩu hiện tại</label>
+                            <input
+                                type="password"
+                                id="currentPassword"
+                                name="currentPassword"
+                                placeholder="Nhập mật khẩu hiện tại"
+                                autocomplete="current-password"
+                                required
+                            >
+                        </div>
+
+                        <div class="password-field">
+                            <label for="newPassword">Mật khẩu mới</label>
+                            <input
+                                type="password"
+                                id="newPassword"
+                                name="newPassword"
+                                placeholder="Nhập mật khẩu mới"
+                                autocomplete="new-password"
+                                minlength="8"
+                                required
+                            >
+                        </div>
+
+                        <div class="password-field">
+                            <label for="confirmPassword">Xác nhận mật khẩu mới</label>
+                            <input
+                                type="password"
+                                id="confirmPassword"
+                                name="confirmPassword"
+                                placeholder="Nhập lại mật khẩu mới"
+                                autocomplete="new-password"
+                                minlength="8"
+                                required
+                            >
+                        </div>
+
+                        <p class="password-hint">
+                            Mật khẩu mới phải có ít nhất 8 ký tự.
+                        </p>
+
+                        <div id="passwordMessage" class="password-message hidden"></div>
+
+                        <div class="password-modal-actions">
+                            <button type="button" id="cancelPasswordButtonBottom" class="cancel-password-button">
+                                Hủy
+                            </button>
+                            <button type="submit" id="submitPasswordButton" class="submit-password-button">
+                                Cập nhật mật khẩu
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
 
             <footer class="page-footer">
                 © 2026 - Hệ thống quản lý điểm sinh viên

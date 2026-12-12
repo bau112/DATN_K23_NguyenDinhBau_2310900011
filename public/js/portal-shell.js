@@ -13,57 +13,30 @@
         return;
     }
 
-    const studentPages = [
-        ['profile.html', '/profile.html', '♙', 'Thông tin sinh viên'],
-        ['curriculum.html', '/curriculum.html', '▤', 'Chương trình đào tạo'],
-        ['grades.html', '/grades.html', '▥', 'Điểm học tập'],
-        ['conduct-scores.html', '/conduct-scores.html', '★', 'Điểm rèn luyện'],
-        ['schedule.html', '/schedule.html', '▦', 'Lịch học'],
-        ['exam-schedule.html', '/exam-schedule.html', '▧', 'Lịch thi'],
-        ['course-registration.html', '/course-registration.html', '＋', 'Đăng ký học'],
-        ['tuition.html', '/tuition.html', '₫', 'Học phí'],
-        ['academic-warnings.html', '/academic-warnings.html', '!', 'Cảnh báo học vụ'],
-        ['feedback.html', '/feedback.html', '✉', 'Phản hồi nhà trường']
-    ];
-
-    const adminPages = [
-        ['dashboard.html', '/dashboard.html', '⌂', 'Tổng quan'],
-        ['students.html', '/students.html', '♙', 'Quản lý sinh viên'],
-        ['classes.html', '/classes.html', '▦', 'Quản lý lớp học'],
-        ['teachers.html', '/teachers.html', '♟', 'Quản lý giảng viên'],
-        ['subjects.html', '/subjects.html', '▤', 'Quản lý môn học'],
-        ['semesters.html', '/semesters.html', '▧', 'Quản lý học kỳ'],
-        ['course-offerings.html', '/course-offerings.html', '▣', 'Lớp học phần'],
-        ['enrollments.html', '/enrollments.html', '＋', 'Đăng ký học phần'],
-        ['admin-grades.html', '/admin-grades.html', '▥', 'Quản lý điểm'],
-        ['admin-conduct-scores.html', '/admin-conduct-scores.html', '★', 'Quản lý điểm rèn luyện'],
-        ['admin-attendance.html', '/admin-attendance.html', '◷', 'Quản lý điểm danh']
-    ];
-
-   const teacherPages = [
-    ['students.html', '/students.html', '♙', 'Sinh viên'],
-    ['teacher-courses.html', '/teacher-courses.html', '▣', 'Học phần giảng dạy'],
-    ['teacher-grades.html', '/teacher-grades.html', '▥', 'Quản lý điểm'],
-    ['teacher-attendance.html', '/teacher-attendance.html', '◷', 'Điểm danh']
-];
-
-    const roleConfig = {
-        Student: {
-            pages: studentPages,
-            label: 'CỔNG THÔNG TIN SINH VIÊN',
-            name: 'Sinh viên'
-        },
-        Teacher: {
-            pages: teacherPages,
-            label: 'CỔNG THÔNG TIN GIẢNG VIÊN',
-            name: 'Giảng viên'
-        },
-        Admin: {
-            pages: adminPages,
-            label: 'QUẢN TRỊ HỆ THỐNG',
-            name: 'Quản trị viên'
+    function loadFeatureRegistry() {
+        if (window.NTU_FEATURE_REGISTRY) {
+            return Promise.resolve(window.NTU_FEATURE_REGISTRY);
         }
-    };
+
+        return new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = '/js/feature-registry.js';
+
+            script.onload = () => {
+                if (window.NTU_FEATURE_REGISTRY) {
+                    resolve(window.NTU_FEATURE_REGISTRY);
+                } else {
+                    reject(new Error('Không tải được danh sách chức năng'));
+                }
+            };
+
+            script.onerror = () => reject(
+                new Error('Không thể tải feature-registry.js')
+            );
+
+            document.head.appendChild(script);
+        });
+    }
 
     async function initializeShell() {
         const token = localStorage.getItem('token');
@@ -73,9 +46,12 @@
             return;
         }
 
+        let registry;
         let account;
 
         try {
+            registry = await loadFeatureRegistry();
+
             const response = await fetch('/api/auth/me', {
                 method: 'GET',
                 headers: {
@@ -101,6 +77,21 @@
             return;
         }
 
+        const roleConfig = {
+            Student: {
+                label: 'CỔNG THÔNG TIN SINH VIÊN',
+                name: 'Sinh viên'
+            },
+            Teacher: {
+                label: 'CỔNG THÔNG TIN GIẢNG VIÊN',
+                name: 'Giảng viên'
+            },
+            Admin: {
+                label: 'QUẢN TRỊ HỆ THỐNG',
+                name: 'Quản trị viên'
+            }
+        };
+
         const config = roleConfig[account.role];
 
         if (!config) {
@@ -108,8 +99,8 @@
             return;
         }
 
-        const links = config.pages;
-        const currentPage = links.find(item => item[0] === file);
+        const links = registry.getFeatures(account.role);
+        const currentPage = registry.getFeatureByPage(account.role, file);
 
         if (!currentPage) {
             window.location.replace('/dashboard.html');
@@ -117,13 +108,13 @@
         }
 
         const contentSelectors = [
-        '.page > .content',
-        '.profile-page > .container',
-        '.grades-page > .container',
-        '.curriculum-page > .container',
-        '.conduct-page > .container',
-        '.page-content',
-        'main .content'
+            '.page',
+            '.profile-page',
+            '.grades-page',
+            '.curriculum-page',
+            '.conduct-page',
+            '.page-content',
+            'main .content'
         ];
 
         let content = null;
@@ -137,12 +128,12 @@
         }
 
         if (!content) {
-            console.warn('NTU Shell: Không tìm thấy vùng nội dung:', file);
+            console.error('Không tìm thấy vùng nội dung của trang:', file);
             return;
         }
 
         const oldHeader = document.querySelector(
-        '.page > .topbar, .profile-page > .topbar, .grades-page > .topbar, .curriculum-page > .topbar'
+            '.page > .topbar, .profile-page > .topbar, .grades-page > .topbar, .curriculum-page > .topbar, .conduct-page > .topbar'
         );
 
         const oldLogoutButton = document.getElementById('logoutButton');
@@ -177,39 +168,27 @@
         `;
 
         const nav = sidebar.querySelector('.ntu-nav');
-        const usedUrls = new Set();
-        const usedLabels = new Set();
 
-        links.forEach(([page, url, icon, label]) => {
-            const normalizedUrl = url.toLowerCase();
-            const normalizedLabel = label.trim().toLowerCase();
-
-            if (usedUrls.has(normalizedUrl) || usedLabels.has(normalizedLabel)) {
-                return;
-            }
-
-            usedUrls.add(normalizedUrl);
-            usedLabels.add(normalizedLabel);
-
+        links.forEach(feature => {
             const link = document.createElement('a');
-            link.href = url;
+            link.href = feature.url;
             link.className = 'ntu-nav-link';
 
-            if (file === page) {
+            if (file === feature.page) {
                 link.classList.add('active');
                 link.setAttribute('aria-current', 'page');
             }
 
-            const iconNode = document.createElement('span');
-            iconNode.className = 'ntu-nav-icon';
-            iconNode.setAttribute('aria-hidden', 'true');
-            iconNode.textContent = icon;
+            const icon = document.createElement('span');
+            icon.className = 'ntu-nav-icon';
+            icon.setAttribute('aria-hidden', 'true');
+            icon.textContent = feature.icon;
 
-            const labelNode = document.createElement('span');
-            labelNode.className = 'ntu-nav-text';
-            labelNode.textContent = label;
+            const label = document.createElement('span');
+            label.className = 'ntu-nav-text';
+            label.textContent = feature.label;
 
-            link.append(iconNode, labelNode);
+            link.append(icon, label);
             nav.appendChild(link);
         });
 
@@ -222,24 +201,20 @@
 
             localStorage.removeItem('token');
             localStorage.removeItem('user');
-
             window.location.replace('/login.html');
         }
 
         if (oldLogoutButton) {
-            oldLogoutButton.id = 'logoutButton';
             oldLogoutButton.classList.add('ntu-logout');
             oldLogoutButton.addEventListener('click', logout);
             footer.appendChild(oldLogoutButton);
         } else {
             const logoutButton = document.createElement('button');
-
             logoutButton.type = 'button';
             logoutButton.id = 'logoutButton';
             logoutButton.className = 'ntu-logout';
             logoutButton.innerHTML = '<span aria-hidden="true">⇥</span> Đăng xuất';
             logoutButton.addEventListener('click', logout);
-
             footer.appendChild(logoutButton);
         }
 
@@ -262,7 +237,7 @@
 
         const title = document.createElement('span');
         title.className = 'ntu-topbar-title';
-        title.textContent = currentPage[3];
+        title.textContent = currentPage.label;
 
         left.append(toggle, title);
 
@@ -301,7 +276,6 @@
         backdrop.setAttribute('aria-hidden', 'true');
 
         shell.append(sidebar, main, backdrop);
-
         document.body.insertBefore(shell, document.body.firstChild);
 
         if (oldHeader) {
