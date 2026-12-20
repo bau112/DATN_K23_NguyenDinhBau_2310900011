@@ -4,76 +4,79 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quản lý sinh viên - NTU</title>
-    <link rel="stylesheet" href="/css/students.css">
+    <title>Quản lý sinh viên | NTU</title>
     <link rel="stylesheet" href="/css/common.css">
+    <link rel="stylesheet" href="/css/students.css">
 </head>
 <body>
     <div class="page">
-        <header class="topbar">
-            <div>
-                <div class="brand">NTU <span>ACADEMIC</span></div>
-                <div class="breadcrumb">Hệ thống quản lý điểm sinh viên / Quản lý sinh viên</div>
-            </div>
-            <div class="account">
-                <span id="userName">Quản trị viên</span>
-                <button id="logoutButton" type="button">Đăng xuất</button>
-            </div>
-        </header>
-
         <main class="content">
-            <div class="page-heading">
-                <div>
+            <section class="page-heading">
+                <div class="heading-info">
+                    <div class="heading-label">QUẢN LÝ ĐÀO TẠO</div>
                     <h1>Quản lý sinh viên</h1>
-                    <p>Danh sách và thông tin sinh viên trong hệ thống</p>
+                    <p>Quản lý hồ sơ, thông tin và trạng thái học tập của sinh viên trong hệ thống.</p>
                 </div>
-                <a class="back-button" href="/dashboard.html">Quay lại Dashboard</a>
-            </div>
+                <a class="back-button" href="/dashboard.html">
+                    <span>←</span> Quay lại Dashboard
+                </a>
+            </section>
 
             <div id="message" class="form-message"></div>
 
             <section class="toolbar">
-                <input
-                    type="search"
-                    id="keyword"
-                    placeholder="Tìm theo mã sinh viên hoặc họ tên..."
-                >
+                <div class="search-group">
+                    <span class="search-icon">⌕</span>
+                    <input
+                        type="search"
+                        id="keyword"
+                        placeholder="Tìm mã sinh viên hoặc họ tên..."
+                    >
+                </div>
 
-                <select id="statusFilter">
+                <select id="statusFilter" aria-label="Lọc theo trạng thái">
                     <option value="">Tất cả trạng thái</option>
                     <option value="Active">Đang học</option>
                     <option value="Inactive">Ngừng học</option>
                     <option value="Graduated">Đã tốt nghiệp</option>
                 </select>
 
-                <button id="searchButton" type="button">Tìm kiếm</button>
+                <button id="searchButton" class="search-button" type="button">Tìm kiếm</button>
                 <button id="resetButton" class="secondary-button" type="button">Làm mới</button>
-                <button id="addStudentButton" class="add-button" type="button">+ Thêm sinh viên</button>
+
+                <button id="addStudentButton" class="add-button" type="button">
+                    <span>＋</span> Thêm sinh viên
+                </button>
             </section>
 
             <section class="table-card">
                 <div class="table-heading">
                     <div>
                         <h2>Danh sách sinh viên</h2>
-                        <p id="totalText">Đang tải dữ liệu...</p>
+                        <p>Thông tin sinh viên đang được quản lý trong hệ thống</p>
+                    </div>
+                    <div class="table-indicator">
+                        <span class="indicator-dot"></span>
+                        Dữ liệu hệ thống
                     </div>
                 </div>
 
                 <div class="table-responsive">
                     <table>
                         <thead>
-                            <tr>
-                                <th>STT</th>
-                                <th>Mã sinh viên</th>
-                                <th>Họ và tên</th>
-                                <th>Email</th>
-                                <th>Lớp</th>
-                                <th>Giới tính</th>
-                                <th>Trạng thái</th>
-                                <th>Ngày sinh</th>
-                                <th>Thao tác</th>
-                            </tr>
-                        </thead>
+    <tr>
+        <th>STT</th>
+        <th>Mã sinh viên</th>
+        <th>Họ và tên</th>
+        <th>Email</th>
+        <th>Tên đăng nhập</th>
+        <th>Lớp</th>
+        <th>Giới tính</th>
+        <th>Trạng thái</th>
+        <th>Ngày sinh</th>
+        <th>Thao tác</th>
+    </tr>
+</thead>
                         <tbody id="studentTableBody">
                             <tr>
                                 <td colspan="9" class="empty">Đang tải dữ liệu...</td>
@@ -83,10 +86,15 @@
                 </div>
 
                 <div class="pagination">
-                    <button id="previousButton" type="button" disabled>Trang trước</button>
-                    <span id="pageInfo">Trang 1 / 1</span>
-                    <button id="nextButton" type="button" disabled>Trang sau</button>
+                    <div class="pagination-description">Hiển thị danh sách sinh viên</div>
+                    <div class="pagination-controls">
+                        <button id="previousButton" type="button" disabled>← Trang trước</button>
+                        <span id="pageInfo">Trang 1 / 1</span>
+                        <button id="nextButton" type="button" disabled>Trang sau →</button>
+                    </div>
                 </div>
+
+                <div id="totalText" class="total-text">Đang tải dữ liệu...</div>
             </section>
         </main>
     </div>
@@ -94,20 +102,26 @@
     <div class="modal" id="studentModal">
         <div class="modal-content">
             <div class="modal-header">
-                <h2 id="modalTitle">Thêm sinh viên</h2>
-                <button id="closeModalButton" type="button">×</button>
+                <div>
+                    <div class="modal-eyebrow">THÔNG TIN HỒ SƠ</div>
+                    <h2 id="modalTitle">Thêm sinh viên</h2>
+                    <p>Vui lòng nhập đầy đủ thông tin cần thiết.</p>
+                </div>
+                <button id="closeModalButton" class="close-button" type="button" aria-label="Đóng">×</button>
             </div>
 
             <form id="studentForm">
+                <div class="form-section-title">Thông tin cơ bản</div>
+
                 <div class="form-grid">
                     <div class="form-group">
-                        <label for="studentCode">Mã sinh viên *</label>
-                        <input id="studentCode" type="text" required>
+                        <label for="studentCode">Mã sinh viên <span>*</span></label>
+                        <input id="studentCode" type="text" placeholder="Ví dụ: NTU001" required>
                     </div>
 
                     <div class="form-group">
-                        <label for="fullName">Họ và tên *</label>
-                        <input id="fullName" type="text" required>
+                        <label for="fullName">Họ và tên <span>*</span></label>
+                        <input id="fullName" type="text" placeholder="Nhập họ và tên" required>
                     </div>
 
                     <div class="form-group">
@@ -120,21 +134,60 @@
                         <select id="gender">
                             <option value="">Chưa cập nhật</option>
                             <option value="Nam">Nam</option>
+                            <option value="Nữ">Nữ</option>
+                            <option value="Khác">Khác</option>
                         </select>
                     </div>
 
                     <div class="form-group">
-                        <label for="email">Email *</label>
-                        <input id="email" type="email" required>
+                        <label for="email">Email <span>*</span></label>
+                        <input id="email" type="email" placeholder="example@ntu.edu.vn" required>
                     </div>
 
                     <div class="form-group">
                         <label for="phone">Số điện thoại</label>
-                        <input id="phone" type="tel">
+                        <input id="phone" type="tel" placeholder="Nhập số điện thoại">
+                    </div>
+                </div>
+
+                <div id="accountSection">
+                    <div class="form-section-title second-section">Tài khoản đăng nhập sinh viên</div>
+
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="username">Tên đăng nhập <span>*</span></label>
+                            <input
+                                id="username"
+                                type="text"
+                                minlength="4"
+                                maxlength="50"
+                                autocomplete="off"
+                                placeholder="Ví dụ: NTU001"
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="password">Mật khẩu <span>*</span></label>
+                            <input
+                                id="password"
+                                type="password"
+                                minlength="8"
+                                autocomplete="new-password"
+                                placeholder="Ít nhất 8 ký tự"
+                            >
+                        </div>
                     </div>
 
+                    <p class="account-note">
+                        Tài khoản sẽ được tạo tự động và cấp quyền đăng nhập cổng thông tin sinh viên.
+                    </p>
+                </div>
+
+                <div class="form-section-title second-section">Thông tin học tập</div>
+
+                <div class="form-grid">
                     <div class="form-group">
-                        <label for="classId">Lớp học *</label>
+                        <label for="classId">Lớp học <span>*</span></label>
                         <select id="classId" required>
                             <option value="">Đang tải danh sách lớp...</option>
                         </select>
@@ -142,19 +195,19 @@
 
                     <div class="form-group">
                         <label for="academicYear">Niên khóa</label>
-                        <input id="academicYear" type="text">
+                        <input id="academicYear" type="text" placeholder="Ví dụ: 2023 - 2027">
                     </div>
 
                     <div class="form-group full-width">
                         <label for="address">Địa chỉ</label>
-                        <textarea id="address" rows="3"></textarea>
+                        <textarea id="address" rows="3" placeholder="Nhập địa chỉ liên hệ"></textarea>
                     </div>
                 </div>
 
                 <div id="formMessage" class="form-message"></div>
 
                 <div class="form-actions">
-                    <button id="cancelButton" class="cancel-button" type="button">Hủy</button>
+                    <button id="cancelButton" class="cancel-button" type="button">Hủy bỏ</button>
                     <button id="saveStudentButton" class="save-button" type="submit">Lưu sinh viên</button>
                 </div>
             </form>

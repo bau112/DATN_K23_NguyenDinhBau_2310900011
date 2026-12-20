@@ -14,6 +14,10 @@ body {
     color: #202938;
 }
 
+body.modal-open {
+    overflow: hidden;
+}
+
 .auth-container {
     min-height: 100vh;
     display: grid;
@@ -182,6 +186,28 @@ body {
     font-size: 12px;
 }
 
+.forgot-password-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: -10px;
+    margin-bottom: 22px;
+}
+
+.forgot-password-row button {
+    border: none;
+    background: none;
+    color: #315f91;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.forgot-password-row button:hover {
+    color: #172638;
+    text-decoration: underline;
+}
+
 .submit-button {
     width: 100%;
     height: 51px;
@@ -244,6 +270,179 @@ body {
     text-decoration: underline;
 }
 
+/* FORGOT PASSWORD MODAL */
+
+.forgot-password-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+}
+
+.forgot-password-modal.active {
+    display: flex;
+}
+
+.forgot-password-modal[hidden],
+.forgot-password-step[hidden] {
+    display: none !important;
+}
+
+.forgot-password-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 28, 42, .65);
+    backdrop-filter: blur(4px);
+}
+
+.forgot-password-content {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 460px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 32px;
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .2);
+    animation: forgotModalShow .2s ease;
+}
+
+@keyframes forgotModalShow {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.forgot-password-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.forgot-password-header h2 {
+    color: #1c2d40;
+    font-size: 23px;
+    margin-top: 10px;
+}
+
+.forgot-password-close {
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 50%;
+    background: #f0f3f6;
+    color: #526171;
+    font-size: 23px;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.forgot-password-close:hover {
+    background: #e3e8ed;
+    color: #172638;
+}
+
+.forgot-password-step > p {
+    color: #758292;
+    font-size: 13px;
+    line-height: 1.8;
+    margin-bottom: 24px;
+}
+
+.forgot-password-step .form-group {
+    margin-bottom: 20px;
+}
+
+.forgot-password-step .form-group input {
+    height: 49px;
+}
+
+#otpCode {
+    text-align: center;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 8px;
+}
+
+.resend-otp-button {
+    display: block;
+    margin: 18px auto 0;
+    padding: 5px;
+    border: none;
+    background: none;
+    color: #315f91;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.resend-otp-button:hover {
+    text-decoration: underline;
+}
+
+.forgot-password-message {
+    display: none;
+    padding: 12px 14px;
+    margin-top: 18px;
+    border-radius: 7px;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.forgot-password-message.error {
+    display: block;
+    color: #bd3636;
+    background: #fff0f0;
+}
+
+.forgot-password-message.success {
+    display: block;
+    color: #21834b;
+    background: #eaf8ef;
+}
+
+.forgot-password-message.info {
+    display: block;
+    color: #315f91;
+    background: #edf4fb;
+}
+
+.back-to-login-button {
+    display: block;
+    width: 100%;
+    margin-top: 20px;
+    padding: 12px;
+    border: 1px solid #dce2e8;
+    border-radius: 8px;
+    background: #fff;
+    color: #526171;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.back-to-login-button:hover {
+    background: #f3f6f9;
+    border-color: #b9c6d3;
+    color: #172638;
+}
+
 @media (max-width: 850px) {
     .auth-container {
         grid-template-columns: 1fr;
@@ -263,5 +462,19 @@ body {
         font-weight: 800;
         color: #263f57;
         margin-bottom: 55px;
+    }
+}
+
+@media (max-width: 480px) {
+    .forgot-password-content {
+        padding: 25px 20px;
+    }
+
+    .forgot-password-header h2 {
+        font-size: 21px;
+    }
+
+    .form-heading h2 {
+        font-size: 28px;
     }
 }

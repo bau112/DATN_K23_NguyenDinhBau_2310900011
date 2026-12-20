@@ -1,0 +1,124 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lịch học | NTU</title>
+    <link rel="stylesheet" href="/css/common.css">
+    <link rel="stylesheet" href="/css/schedule.css">
+</head>
+<body>
+    <div class="page">
+        <main class="content schedule-page">
+            <div class="schedule-header">
+                <div>
+                    <span class="page-eyebrow">CỔNG THÔNG TIN SINH VIÊN</span>
+                    <h1>Lịch học</h1>
+                    <p>Theo dõi thời khóa biểu và thông tin các buổi học của bạn.</p>
+                </div>
+                <div class="student-welcome">
+                    <span class="welcome-label">Sinh viên</span>
+                    <strong id="headerName">Đang tải...</strong>
+                </div>
+            </div>
+
+            <section class="schedule-summary">
+                <div class="summary-card">
+                    <div class="summary-icon blue">📚</div>
+                    <div>
+                        <span>Tổng số học phần</span>
+                        <strong id="totalCourses">0</strong>
+                    </div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-icon green">🗓️</div>
+                    <div>
+                        <span>Tổng số buổi học/tuần</span>
+                        <strong id="totalSessions">0</strong>
+                    </div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-icon orange">🏫</div>
+                    <div>
+                        <span>Số ngày có lịch học</span>
+                        <strong id="totalDays">0</strong>
+                    </div>
+                </div>
+            </section>
+
+            <section class="schedule-panel">
+                <div class="panel-heading">
+                    <div>
+                        <h2>Thời khóa biểu tuần</h2>
+                        <p>Lịch học được lấy từ các học phần bạn đã đăng ký.</p>
+                    </div>
+                    <button type="button" id="refreshButton" class="refresh-button">
+                        ↻ Làm mới
+                    </button>
+                </div>
+
+                <div class="schedule-filters">
+                    <div class="filter-group">
+                        <label for="semesterFilter">Học kỳ</label>
+                        <select id="semesterFilter">
+                            <option value="">Tất cả học kỳ</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="dayFilter">Ngày học</label>
+                        <select id="dayFilter">
+                            <option value="">Tất cả các ngày</option>
+                            <option value="2">Thứ 2</option>
+                            <option value="3">Thứ 3</option>
+                            <option value="4">Thứ 4</option>
+                            <option value="5">Thứ 5</option>
+                            <option value="6">Thứ 6</option>
+                            <option value="7">Thứ 7</option>
+                            <option value="8">Chủ nhật</option>
+                        </select>
+                    </div>
+                    <button type="button" id="resetFilter" class="reset-button">
+                        Đặt lại
+                    </button>
+                </div>
+
+                <div id="errorMessage" class="error-message hidden"></div>
+
+                <div class="schedule-legend">
+                    <span><i class="legend-dot"></i> Buổi học đã đăng ký</span>
+                    <span id="resultCount">0 buổi học</span>
+                </div>
+
+                <div id="loadingState" class="loading-state">
+                    <div class="loading-spinner"></div>
+                    <span>Đang tải thời khóa biểu...</span>
+                </div>
+
+                <div id="emptyState" class="empty-state hidden">
+                    <div class="empty-icon">📅</div>
+                    <h3>Chưa có lịch học</h3>
+                    <p>Hiện tại chưa có học phần nào có lịch học phù hợp với bộ lọc.</p>
+                </div>
+
+                <div id="scheduleGrid" class="schedule-grid hidden"></div>
+            </section>
+
+            <section class="schedule-note">
+                <div class="note-icon">ⓘ</div>
+                <div>
+                    <strong>Lưu ý</strong>
+                    <p>Thời khóa biểu được cập nhật theo lịch học của các lớp học phần. Vui lòng kiểm tra thông báo của nhà trường khi có thay đổi về lịch học hoặc phòng học.</p>
+                </div>
+            </section>
+
+            <button type="button" id="logoutButton" class="logout-button">
+                Đăng xuất
+            </button>
+        </main>
+    </div>
+
+    <script src="/js/portal-shell.js"></script>
+    <script src="/js/schedule.js"></script>
+</body>
+</html>

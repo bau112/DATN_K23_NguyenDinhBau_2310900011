@@ -1,8 +1,8 @@
+
 (function () {
     'use strict';
 
     const API = '/api';
-
     const token = localStorage.getItem('token');
 
     let currentPage = 1;
@@ -19,7 +19,6 @@
         openCourses: document.getElementById('openCourses'),
         closedCourses: document.getElementById('closedCourses'),
         completedCourses: document.getElementById('completedCourses'),
-
         keyword: document.getElementById('keyword'),
         semesterFilter: document.getElementById('semesterFilter'),
         classFilter: document.getElementById('classFilter'),
@@ -27,22 +26,18 @@
         statusFilter: document.getElementById('statusFilter'),
         searchButton: document.getElementById('searchButton'),
         resetButton: document.getElementById('resetButton'),
-
         tableBody: document.getElementById('courseTableBody'),
         tableDescription: document.getElementById('tableDescription'),
         tableTotal: document.getElementById('tableTotal'),
-
         paginationInfo: document.getElementById('paginationInfo'),
         currentPage: document.getElementById('currentPage'),
         previousPage: document.getElementById('previousPage'),
         nextPage: document.getElementById('nextPage'),
-
         modal: document.getElementById('courseModal'),
         modalTitle: document.getElementById('modalTitle'),
         closeModalButton: document.getElementById('closeModalButton'),
         cancelButton: document.getElementById('cancelButton'),
         form: document.getElementById('courseForm'),
-        courseCode: document.getElementById('courseCode'),
         subjectId: document.getElementById('subjectId'),
         semesterId: document.getElementById('semesterId'),
         classId: document.getElementById('classId'),
@@ -53,7 +48,11 @@
         scheduleList: document.getElementById('scheduleList'),
         addScheduleButton: document.getElementById('addScheduleButton'),
         formMessage: document.getElementById('formMessage'),
-        saveButton: document.getElementById('saveButton')
+        saveButton: document.getElementById('saveButton'),
+        selectedSubjectCode: document.getElementById('selectedSubjectCode'),
+        selectedSubjectName: document.getElementById('selectedSubjectName'),
+        selectedSubjectCredits: document.getElementById('selectedSubjectCredits'),
+        generatedCourseCode: document.getElementById('generatedCourseCode')
     };
 
     const referenceData = {
@@ -64,15 +63,13 @@
     };
 
     function escapeHTML(value) {
-        return String(value ?? '').replace(/[&<>"']/g, function (character) {
-            return {
-                '&': '&amp;',
-                '<': '&lt;',
-                '>': '&gt;',
-                '"': '&quot;',
-                "'": '&#039;'
-            }[character];
-        });
+        return String(value ?? '').replace(/[&<>"']/g, character => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#039;'
+        })[character]);
     }
 
     function showMessage(message, type = 'success') {
@@ -119,31 +116,24 @@
     }
 
     function getArray(result) {
-        if (Array.isArray(result.data)) {
-            return result.data;
-        }
-
-        if (Array.isArray(result.data?.data)) {
-            return result.data.data;
-        }
-
+        if (Array.isArray(result)) return result;
+        if (Array.isArray(result.data)) return result.data;
+        if (Array.isArray(result.data?.data)) return result.data.data;
+        if (Array.isArray(result.items)) return result.items;
         return [];
     }
 
     function getId(value) {
         if (!value) return '';
-
         if (typeof value === 'object') {
             return value._id || value.id || '';
         }
-
         return value;
     }
 
     function getOptionText(item, codeField, nameField) {
         const code = item[codeField] || '';
         const name = item[nameField] || '';
-
         return code && name ? `${code} - ${name}` : name || code;
     }
 
@@ -165,8 +155,12 @@
 
     function fillSelect(select, items, placeholder, valueField, labelCallback) {
         const currentValue = select.value;
+        select.innerHTML = '';
 
-        select.innerHTML = `<option value="">${placeholder}</option>`;
+        const firstOption = document.createElement('option');
+        firstOption.value = '';
+        firstOption.textContent = placeholder;
+        select.appendChild(firstOption);
 
         items.forEach(item => {
             const option = document.createElement('option');
@@ -184,7 +178,7 @@
         fillSelect(
             elements.subjectId,
             referenceData.subjects,
-            'Chọn môn học',
+            'Chọn môn học trong chương trình đào tạo',
             '_id',
             item => getOptionText(item, 'subjectCode', 'subjectName')
         );
@@ -200,7 +194,7 @@
         fillSelect(
             elements.classId,
             referenceData.classes,
-            'Chọn lớp học',
+            'Chọn lớp sinh viên',
             '_id',
             item => getOptionText(item, 'classCode', 'className')
         );
@@ -210,7 +204,7 @@
             referenceData.teachers,
             'Chọn giảng viên',
             '_id',
-            item => `${item.fullName || item.username} (${item.username})`
+            item => `${item.fullName || item.username} (${item.username || ''})`
         );
 
         fillSelect(
@@ -224,7 +218,7 @@
         fillSelect(
             elements.classFilter,
             referenceData.classes,
-            'Tất cả lớp học',
+            'Tất cả lớp',
             '_id',
             item => getOptionText(item, 'classCode', 'className')
         );
@@ -236,6 +230,24 @@
             '_id',
             item => item.fullName || item.username
         );
+    }
+
+    function updateSubjectInformation() {
+        const subject = referenceData.subjects.find(
+            item => item._id === elements.subjectId.value
+        );
+
+        if (!subject) {
+            elements.selectedSubjectCode.textContent = 'Chưa chọn';
+            elements.selectedSubjectName.textContent = 'Chưa chọn';
+            elements.selectedSubjectCredits.textContent = '—';
+            return;
+        }
+
+        elements.selectedSubjectCode.textContent = subject.subjectCode || '—';
+        elements.selectedSubjectName.textContent = subject.subjectName || '—';
+        elements.selectedSubjectCredits.textContent =
+            `${subject.credits ?? '—'} tín chỉ`;
     }
 
     function getStatusLabel(status) {
@@ -264,7 +276,7 @@
         }
 
         return schedule.map(item => {
-            const day = item.dayOfWeek === 8
+            const day = Number(item.dayOfWeek) === 8
                 ? 'Chủ nhật'
                 : `Thứ ${item.dayOfWeek}`;
 
@@ -289,19 +301,14 @@
             const semester = item.semesterId || {};
             const classData = item.classId || {};
             const teacher = item.teacherId || {};
-
             const rowNumber = (currentPage - 1) * pageSize + index + 1;
 
             return `
                 <tr>
                     <td>${rowNumber}</td>
-
                     <td>
-                        <span class="course-code">
-                            ${escapeHTML(item.courseCode)}
-                        </span>
+                        <span class="course-code">${escapeHTML(item.courseCode)}</span>
                     </td>
-
                     <td>
                         <div class="subject-name">
                             ${escapeHTML(subject.subjectName || 'Chưa có dữ liệu')}
@@ -311,21 +318,18 @@
                             ${subject.credits ? ` · ${subject.credits} tín chỉ` : ''}
                         </span>
                     </td>
-
                     <td>
                         ${escapeHTML(semester.semesterName || 'Chưa có dữ liệu')}
                         <span class="sub-text">
                             ${escapeHTML(semester.academicYear || '')}
                         </span>
                     </td>
-
                     <td>
                         <strong>${escapeHTML(classData.classCode || '—')}</strong>
                         <span class="sub-text">
                             ${escapeHTML(classData.className || '')}
                         </span>
                     </td>
-
                     <td>
                         <div class="teacher-name">
                             ${escapeHTML(teacher.fullName || teacher.username || 'Chưa phân công')}
@@ -334,15 +338,12 @@
                             ${escapeHTML(teacher.email || '')}
                         </span>
                     </td>
-
                     <td>${Number(item.maxStudents || 0)} sinh viên</td>
-
                     <td>
                         <span class="status ${getStatusClass(item.status)}">
                             ${getStatusLabel(item.status)}
                         </span>
                     </td>
-
                     <td>
                         <div class="action-buttons">
                             <button
@@ -351,7 +352,6 @@
                                 data-id="${item._id}"
                                 title="Chỉnh sửa"
                             >✎</button>
-
                             ${isAdmin ? `
                                 <button
                                     class="action-button delete"
@@ -419,7 +419,7 @@
                 `/course-offerings?${params.toString()}`
             );
 
-            courseData = result.data || [];
+            courseData = getArray(result);
             totalPages = Math.max(1, result.totalPages || 1);
 
             renderTable(courseData);
@@ -453,6 +453,15 @@
         const row = document.createElement('div');
         row.className = 'schedule-row';
 
+        const day = Number(schedule.dayOfWeek || 2);
+        const start = Number(schedule.startPeriod || 1);
+        const end = Number(schedule.endPeriod || 2);
+
+        const periodOptions = Array.from({ length: 20 }, (_, index) => {
+            const value = index + 1;
+            return `<option value="${value}">${value}</option>`;
+        }).join('');
+
         row.innerHTML = `
             <div class="form-group">
                 <label>Thứ trong tuần</label>
@@ -466,29 +475,14 @@
                     <option value="8">Chủ nhật</option>
                 </select>
             </div>
-
             <div class="form-group">
                 <label>Tiết bắt đầu</label>
-                <input
-                    type="number"
-                    class="schedule-start"
-                    min="1"
-                    max="20"
-                    value="${schedule.startPeriod || 1}"
-                >
+                <select class="schedule-start">${periodOptions}</select>
             </div>
-
             <div class="form-group">
                 <label>Tiết kết thúc</label>
-                <input
-                    type="number"
-                    class="schedule-end"
-                    min="1"
-                    max="20"
-                    value="${schedule.endPeriod || 2}"
-                >
+                <select class="schedule-end">${periodOptions}</select>
             </div>
-
             <div class="form-group">
                 <label>Phòng học</label>
                 <input
@@ -499,12 +493,12 @@
                     value="${escapeHTML(schedule.room || '')}"
                 >
             </div>
-
             <button type="button" class="remove-schedule" title="Xóa lịch">×</button>
         `;
 
-        row.querySelector('.schedule-day').value =
-            String(schedule.dayOfWeek || 2);
+        row.querySelector('.schedule-day').value = String(day);
+        row.querySelector('.schedule-start').value = String(start);
+        row.querySelector('.schedule-end').value = String(end);
 
         row.querySelector('.remove-schedule').addEventListener('click', () => {
             row.remove();
@@ -515,8 +509,11 @@
 
     function getScheduleData() {
         const rows = [...elements.scheduleList.querySelectorAll('.schedule-row')];
-
         const schedule = [];
+
+        if (!rows.length) {
+            throw new Error('Vui lòng thêm ít nhất một lịch học.');
+        }
 
         for (const row of rows) {
             const dayOfWeek = Number(row.querySelector('.schedule-day').value);
@@ -524,8 +521,8 @@
             const endPeriod = Number(row.querySelector('.schedule-end').value);
             const room = row.querySelector('.schedule-room').value.trim();
 
-            if (!startPeriod || !endPeriod) {
-                throw new Error('Vui lòng nhập đầy đủ tiết bắt đầu và tiết kết thúc.');
+            if (!room) {
+                throw new Error('Vui lòng nhập phòng học cho từng lịch.');
             }
 
             if (startPeriod > endPeriod) {
@@ -543,6 +540,12 @@
         return schedule;
     }
 
+    function resetSubjectInformation() {
+        elements.selectedSubjectCode.textContent = 'Chưa chọn';
+        elements.selectedSubjectName.textContent = 'Chưa chọn';
+        elements.selectedSubjectCredits.textContent = '—';
+    }
+
     function openModal(course = null) {
         if (!isAdmin) return;
 
@@ -551,36 +554,42 @@
         elements.form.reset();
         elements.scheduleList.innerHTML = '';
         clearFormMessage();
+        resetSubjectInformation();
 
         elements.modalTitle.textContent = course
             ? 'Cập nhật học phần'
-            : 'Thêm học phần mới';
+            : 'Mở lớp học phần mới';
 
         elements.saveButton.textContent = course
             ? 'Lưu thay đổi'
-            : 'Lưu học phần';
-
-        elements.courseCode.disabled = false;
+            : 'Tạo học phần';
 
         elements.statusGroup.style.display = course ? 'flex' : 'none';
 
         if (course) {
-            elements.courseCode.value = course.courseCode || '';
             elements.subjectId.value = getId(course.subjectId);
             elements.semesterId.value = getId(course.semesterId);
             elements.classId.value = getId(course.classId);
             elements.teacherId.value = getId(course.teacherId);
             elements.maxStudents.value = course.maxStudents || 50;
             elements.courseStatus.value = course.status || 'Open';
+            elements.generatedCourseCode.textContent =
+                course.courseCode || 'Chưa có mã học phần';
 
             if (Array.isArray(course.schedule) && course.schedule.length) {
                 course.schedule.forEach(item => addScheduleRow(item));
+            } else {
+                addScheduleRow();
             }
         } else {
             elements.maxStudents.value = 50;
             elements.courseStatus.value = 'Open';
+            elements.generatedCourseCode.textContent =
+                'Mã sẽ được tự động tạo khi lưu';
             addScheduleRow();
         }
+
+        updateSubjectInformation();
 
         elements.modal.classList.add('show');
         document.body.style.overflow = 'hidden';
@@ -605,7 +614,7 @@
         const course = courseData.find(item => item._id === id);
 
         const confirmed = confirm(
-            `Bạn có chắc chắn muốn xóa học phần "${course?.courseCode || ''}" không?\n\nLưu ý: Không thể xóa học phần đã có sinh viên đăng ký.`
+            `Bạn có chắc chắn muốn xóa học phần "${course?.courseCode || ''}" không?\n\nKhông thể xóa học phần đã có sinh viên đăng ký.`
         );
 
         if (!confirmed) return;
@@ -631,15 +640,14 @@
         event.preventDefault();
         clearFormMessage();
 
-        const courseCode = elements.courseCode.value.trim().toUpperCase();
         const subjectId = elements.subjectId.value;
         const semesterId = elements.semesterId.value;
         const classId = elements.classId.value;
         const teacherId = elements.teacherId.value;
         const maxStudents = Number(elements.maxStudents.value);
 
-        if (!courseCode || !subjectId || !semesterId || !classId || !teacherId) {
-            showFormMessage('Vui lòng nhập đầy đủ các thông tin bắt buộc.');
+        if (!subjectId || !semesterId || !classId || !teacherId) {
+            showFormMessage('Vui lòng chọn đầy đủ môn học, học kỳ, lớp sinh viên và giảng viên.');
             return;
         }
 
@@ -658,7 +666,6 @@
         }
 
         const payload = {
-            courseCode,
             subjectId,
             semesterId,
             classId,
@@ -671,27 +678,35 @@
             payload.status = elements.courseStatus.value;
         }
 
+        const wasEditing = Boolean(editingId);
+
         elements.saveButton.disabled = true;
         elements.saveButton.textContent = 'Đang lưu...';
 
         try {
             const result = await apiRequest(
-                editingId
+                wasEditing
                     ? `/course-offerings/${editingId}`
                     : '/course-offerings',
                 {
-                    method: editingId ? 'PUT' : 'POST',
+                    method: wasEditing ? 'PUT' : 'POST',
                     body: JSON.stringify(payload)
                 }
             );
+
+            const savedCourse = result.data || {};
+            const savedCode = savedCourse.courseCode;
 
             closeModal();
 
             showMessage(
                 result.message ||
-                (editingId ? 'Cập nhật học phần thành công.' : 'Thêm học phần thành công.')
+                (wasEditing
+                    ? 'Cập nhật học phần thành công.'
+                    : `Mở lớp học phần thành công${savedCode ? `: ${savedCode}` : '.'}`)
             );
 
+            currentPage = 1;
             await loadCourseOfferings();
         } catch (error) {
             showFormMessage(error.message);
@@ -699,7 +714,7 @@
             elements.saveButton.disabled = false;
             elements.saveButton.textContent = editingId
                 ? 'Lưu thay đổi'
-                : 'Lưu học phần';
+                : 'Tạo học phần';
         }
     }
 
@@ -725,6 +740,8 @@
                 closeModal();
             }
         });
+
+        elements.subjectId.addEventListener('change', updateSubjectInformation);
 
         elements.addScheduleButton.addEventListener('click', () => {
             addScheduleRow();
@@ -763,23 +780,20 @@
 
         elements.tableBody.addEventListener('click', event => {
             const button = event.target.closest('[data-action]');
-
             if (!button) return;
 
             const id = button.dataset.id;
             const action = button.dataset.action;
 
-            if (action === 'edit') {
-                editCourse(id);
-            }
-
-            if (action === 'delete') {
-                deleteCourse(id);
-            }
+            if (action === 'edit') editCourse(id);
+            if (action === 'delete') deleteCourse(id);
         });
 
         document.addEventListener('keydown', event => {
-            if (event.key === 'Escape' && elements.modal.classList.contains('show')) {
+            if (
+                event.key === 'Escape' &&
+                elements.modal.classList.contains('show')
+            ) {
                 closeModal();
             }
         });

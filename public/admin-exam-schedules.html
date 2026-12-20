@@ -1,0 +1,232 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý lịch thi | NTU</title>
+    <link rel="stylesheet" href="/css/common.css">
+    <link rel="stylesheet" href="/css/admin-exam-schedules.css">
+</head>
+<body>
+    <div class="page">
+        <main class="content admin-exam-page">
+            <section class="page-heading">
+                <div>
+                    <span class="heading-label">QUẢN TRỊ ĐÀO TẠO</span>
+                    <h1>Quản lý lịch thi</h1>
+                    <p>Thiết lập, cập nhật và theo dõi lịch thi các lớp học phần.</p>
+                </div>
+                <button type="button" class="primary-button" id="addExamButton">
+                    <span>＋</span> Thêm lịch thi
+                </button>
+            </section>
+
+            <div id="pageMessage" class="page-message" hidden></div>
+
+            <section class="statistics">
+                <article class="stat-card">
+                    <div class="stat-icon total-icon">▤</div>
+                    <div><span>Tổng lịch thi</span><strong id="totalExams">0</strong></div>
+                </article>
+                <article class="stat-card">
+                    <div class="stat-icon scheduled-icon">◷</div>
+                    <div><span>Đã lên lịch</span><strong id="scheduledExams">0</strong></div>
+                </article>
+                <article class="stat-card">
+                    <div class="stat-icon completed-icon">✓</div>
+                    <div><span>Đã hoàn thành</span><strong id="completedExams">0</strong></div>
+                </article>
+                <article class="stat-card">
+                    <div class="stat-icon cancelled-icon">×</div>
+                    <div><span>Đã hủy</span><strong id="cancelledExams">0</strong></div>
+                </article>
+            </section>
+
+            <section class="filter-card">
+                <div class="filter-heading">
+                    <h2>Bộ lọc lịch thi</h2>
+                    <span>Lọc và tìm kiếm dữ liệu</span>
+                </div>
+                <div class="filter-grid">
+                    <div class="form-group search-field">
+                        <label for="keyword">Từ khóa</label>
+                        <input type="search" id="keyword" placeholder="Mã học phần, tên môn, phòng thi...">
+                    </div>
+                    <div class="form-group">
+                        <label for="semesterFilter">Học kỳ</label>
+                        <select id="semesterFilter">
+                            <option value="">Tất cả học kỳ</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="periodFilter">Đợt thi</label>
+                        <select id="periodFilter">
+                            <option value="">Tất cả đợt thi</option>
+                            <option value="Midterm">Giữa kỳ</option>
+                            <option value="Final">Cuối kỳ</option>
+                            <option value="Retake">Thi lại</option>
+                            <option value="Other">Khác</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="statusFilter">Trạng thái</label>
+                        <select id="statusFilter">
+                            <option value="">Tất cả trạng thái</option>
+                            <option value="Scheduled">Đã lên lịch</option>
+                            <option value="Completed">Đã hoàn thành</option>
+                            <option value="Cancelled">Đã hủy</option>
+                        </select>
+                    </div>
+                    <div class="filter-buttons">
+                        <button type="button" class="secondary-button" id="searchButton">Tìm kiếm</button>
+                        <button type="button" class="light-button" id="resetButton">Đặt lại</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="table-card">
+                <div class="table-heading">
+                    <div>
+                        <h2>Danh sách lịch thi</h2>
+                        <p id="resultCount">Đang tải dữ liệu...</p>
+                    </div>
+                    <button type="button" class="light-button" id="refreshButton">↻ Làm mới</button>
+                </div>
+
+                <div id="loadingState" class="table-state">Đang tải dữ liệu lịch thi...</div>
+                <div id="emptyState" class="table-state" hidden>Chưa có lịch thi phù hợp.</div>
+                <div id="tableError" class="table-error" hidden></div>
+
+                <div class="table-responsive" id="tableWrapper" hidden>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>STT</th>
+                                <th>Học phần / Môn học</th>
+                                <th>Học kỳ</th>
+                                <th>Đợt thi</th>
+                                <th>Ngày thi</th>
+                                <th>Thời gian</th>
+                                <th>Phòng thi</th>
+                                <th>Hình thức</th>
+                                <th>Trạng thái</th>
+                                <th>Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="examTableBody"></tbody>
+                    </table>
+                </div>
+
+                <div class="pagination">
+                    <span id="paginationInfo">Trang 1</span>
+                    <div>
+                        <button type="button" id="previousPage" disabled>Trước</button>
+                        <span id="currentPage">1</span>
+                        <button type="button" id="nextPage" disabled>Sau</button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div class="modal" id="examModal" hidden>
+        <div class="modal-backdrop" id="modalBackdrop"></div>
+        <section class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <span class="heading-label">QUẢN TRỊ ĐÀO TẠO</span>
+                    <h2 id="modalTitle">Thêm lịch thi</h2>
+                </div>
+                <button type="button" class="close-button" id="closeModalButton">×</button>
+            </div>
+
+            <form id="examForm">
+                <div class="form-section-title">Thông tin học phần</div>
+
+                <div class="form-group">
+                    <label for="courseOfferingId">Lớp học phần <span>*</span></label>
+                    <select id="courseOfferingId" required>
+                        <option value="">-- Chọn lớp học phần --</option>
+                    </select>
+                </div>
+
+                <div class="course-information" id="courseInformation" hidden>
+                    <div><span>Môn học</span><strong id="infoSubject">--</strong></div>
+                    <div><span>Học kỳ</span><strong id="infoSemester">--</strong></div>
+                    <div><span>Lớp</span><strong id="infoClass">--</strong></div>
+                    <div><span>Giảng viên</span><strong id="infoTeacher">--</strong></div>
+                </div>
+
+                <div class="form-section-title">Thông tin kỳ thi</div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="examPeriod">Đợt thi <span>*</span></label>
+                        <select id="examPeriod" required>
+                            <option value="Midterm">Giữa kỳ</option>
+                            <option value="Final">Cuối kỳ</option>
+                            <option value="Retake">Thi lại</option>
+                            <option value="Other">Khác</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="examType">Hình thức thi</label>
+                        <select id="examType">
+                            <option value="Written">Thi viết</option>
+                            <option value="Practical">Thực hành</option>
+                            <option value="Oral">Vấn đáp</option>
+                            <option value="Online">Trực tuyến</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="examDate">Ngày thi <span>*</span></label>
+                        <input type="date" id="examDate" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="room">Phòng thi <span>*</span></label>
+                        <input type="text" id="room" maxlength="50" placeholder="Ví dụ: A301" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="startTime">Giờ bắt đầu <span>*</span></label>
+                        <input type="time" id="startTime" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="endTime">Giờ kết thúc <span>*</span></label>
+                        <input type="time" id="endTime" required>
+                    </div>
+
+                    <div class="form-group full-width" id="statusGroup" hidden>
+                        <label for="examStatus">Trạng thái</label>
+                        <select id="examStatus">
+                            <option value="Scheduled">Đã lên lịch</option>
+                            <option value="Completed">Đã hoàn thành</option>
+                            <option value="Cancelled">Đã hủy</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="notes">Ghi chú</label>
+                        <textarea id="notes" rows="3" maxlength="500" placeholder="Nhập ghi chú nếu có..."></textarea>
+                    </div>
+                </div>
+
+                <div id="formMessage" class="form-message" hidden></div>
+
+                <div class="form-actions">
+                    <button type="button" class="light-button" id="cancelButton">Hủy</button>
+                    <button type="submit" class="primary-button" id="saveButton">Lưu lịch thi</button>
+                </div>
+            </form>
+        </section>
+    </div>
+
+    <script src="/js/portal-shell.js"></script>
+    <script src="/js/admin-exam-schedules.js"></script>
+</body>
+</html>

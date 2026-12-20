@@ -19,10 +19,12 @@ const classSelect = document.getElementById('classId');
 const formMessage = document.getElementById('formMessage');
 const addStudentButton = document.getElementById('addStudentButton');
 
+const accountSection = document.getElementById('accountSection');
+const usernameInput = document.getElementById('username');
+const passwordInput = document.getElementById('password');
+
 function showMessage(message) {
-    if (messageBox) {
-        messageBox.textContent = message;
-    }
+    if (messageBox) messageBox.textContent = message;
 }
 
 function escapeHTML(value) {
@@ -52,14 +54,18 @@ function getDateInputValue(value) {
 
     if (Number.isNaN(date.getTime())) return '';
 
-    return date.toISOString().split('T')[0];
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+
+    return `${year}-${month}-${day}`;
 }
 
 function getStatus(status) {
     const statuses = {
-        Active: ['Đang học', 'status-active'],
-        Inactive: ['Ngừng học', 'status-inactive'],
-        Graduated: ['Đã tốt nghiệp', 'status-graduated']
+        Active: ['Đang học', 'active'],
+        Inactive: ['Ngừng học', 'inactive'],
+        Graduated: ['Đã tốt nghiệp', 'graduated']
     };
 
     return statuses[status] || [status || 'Không xác định', ''];
@@ -85,7 +91,6 @@ async function checkPermission() {
         const result = await response.json();
 
         if (!response.ok || !result.success) {
-            console.error('Lỗi xác thực:', response.status, result);
             window.location.replace('/login.html');
             return false;
         }
@@ -111,7 +116,6 @@ async function checkPermission() {
         }
 
         return true;
-
     } catch (error) {
         console.error('Lỗi khi kiểm tra quyền truy cập:', error);
         showMessage('Không thể xác thực tài khoản. Vui lòng tải lại trang.');
@@ -123,17 +127,19 @@ async function loadStudents() {
     try {
         showMessage('');
 
-        tableBody.innerHTML = `
-            <tr><td colspan="9" class="empty">Đang tải dữ liệu...</td></tr>
-        `;
+        if (tableBody) {
+            tableBody.innerHTML = `
+                <tr><td colspan="10" class="empty">Đang tải dữ liệu...</td></tr>
+            `;
+        }
 
         const params = new URLSearchParams({
             page: currentPage,
             limit: pageSize
         });
 
-        const keyword = keywordInput.value.trim();
-        const status = statusFilter.value;
+        const keyword = keywordInput?.value.trim() || '';
+        const status = statusFilter?.value || '';
 
         if (keyword) params.append('keyword', keyword);
         if (status) params.append('status', status);
@@ -153,21 +159,32 @@ async function loadStudents() {
         const students = result.data || [];
         totalPages = Math.max(1, result.totalPages || 1);
 
-        document.getElementById('totalText').textContent =
-            `Tổng cộng ${result.total || 0} sinh viên`;
+        const totalText = document.getElementById('totalText');
+        const pageInfo = document.getElementById('pageInfo');
+        const previousButton = document.getElementById('previousButton');
+        const nextButton = document.getElementById('nextButton');
 
-        document.getElementById('pageInfo').textContent =
-            `Trang ${result.currentPage || currentPage} / ${totalPages}`;
+        if (totalText) {
+            totalText.textContent = `Tổng cộng ${result.total || 0} sinh viên`;
+        }
 
-        document.getElementById('previousButton').disabled = currentPage <= 1;
-        document.getElementById('nextButton').disabled = currentPage >= totalPages;
+        if (pageInfo) {
+            pageInfo.textContent = `Trang ${result.currentPage || currentPage} / ${totalPages}`;
+        }
+
+        if (previousButton) previousButton.disabled = currentPage <= 1;
+        if (nextButton) nextButton.disabled = currentPage >= totalPages;
 
         if (students.length === 0) {
-            tableBody.innerHTML = `
-                <tr><td colspan="9" class="empty">Không tìm thấy sinh viên</td></tr>
-            `;
+            if (tableBody) {
+                tableBody.innerHTML = `
+                    <tr><td colspan="10" class="empty">Không tìm thấy sinh viên</td></tr>
+                `;
+            }
             return;
         }
+
+        if (!tableBody) return;
 
         tableBody.innerHTML = students.map((student, index) => {
             const [statusText, statusClass] = getStatus(student.status);
@@ -175,6 +192,8 @@ async function loadStudents() {
             const className = student.classId
                 ? `${student.classId.classCode || ''} - ${student.classId.className || ''}`
                 : 'Chưa có lớp';
+
+            const username = student.account?.username || 'Chưa có tài khoản';
 
             const actionButtons = isAdmin()
                 ? `
@@ -189,6 +208,7 @@ async function loadStudents() {
                     <td>${escapeHTML(student.studentCode)}</td>
                     <td>${escapeHTML(student.fullName)}</td>
                     <td>${escapeHTML(student.email || '—')}</td>
+                    <td>${escapeHTML(username)}</td>
                     <td>${escapeHTML(className)}</td>
                     <td>${escapeHTML(student.gender || '—')}</td>
                     <td>
@@ -201,11 +221,12 @@ async function loadStudents() {
                 </tr>
             `;
         }).join('');
-
     } catch (error) {
-        tableBody.innerHTML = `
-            <tr><td colspan="9" class="empty">Không thể tải dữ liệu</td></tr>
-        `;
+        if (tableBody) {
+            tableBody.innerHTML = `
+                <tr><td colspan="10" class="empty">Không thể tải dữ liệu</td></tr>
+            `;
+        }
 
         showMessage(error.message);
         console.error('Lỗi tải danh sách sinh viên:', error);
@@ -213,7 +234,7 @@ async function loadStudents() {
 }
 
 async function loadClasses(selectedClassId = '') {
-    if (!isAdmin()) return;
+    if (!isAdmin() || !classSelect) return;
 
     try {
         classSelect.innerHTML = '<option value="">Đang tải danh sách lớp...</option>';
@@ -251,25 +272,43 @@ async function loadClasses(selectedClassId = '') {
         if (classes.length === 0) {
             classSelect.innerHTML = '<option value="">Chưa có lớp đang hoạt động</option>';
         }
-
     } catch (error) {
         classSelect.innerHTML = '<option value="">Không tải được danh sách lớp</option>';
-        formMessage.textContent = error.message;
+
+        if (formMessage) formMessage.textContent = error.message;
+
         console.error('Lỗi tải danh sách lớp:', error);
     }
 }
 
 function openModal() {
-    if (!isAdmin()) return;
+    if (!isAdmin() || !studentModal || !studentForm) return;
 
     editingStudentId = null;
     studentForm.reset();
 
-    document.getElementById('modalTitle').textContent = 'Thêm sinh viên';
-    document.getElementById('studentCode').disabled = false;
-    document.getElementById('saveStudentButton').textContent = 'Lưu sinh viên';
+    const modalTitle = document.getElementById('modalTitle');
+    const studentCodeInput = document.getElementById('studentCode');
+    const saveButton = document.getElementById('saveStudentButton');
 
-    formMessage.textContent = '';
+    if (modalTitle) modalTitle.textContent = 'Thêm sinh viên';
+    if (studentCodeInput) studentCodeInput.disabled = false;
+    if (saveButton) saveButton.textContent = 'Lưu sinh viên';
+
+    if (accountSection) accountSection.style.display = '';
+
+    if (usernameInput) {
+        usernameInput.required = true;
+        usernameInput.disabled = false;
+    }
+
+    if (passwordInput) {
+        passwordInput.required = true;
+        passwordInput.disabled = false;
+    }
+
+    if (formMessage) formMessage.textContent = '';
+
     studentModal.classList.add('show');
 
     loadClasses();
@@ -296,7 +335,8 @@ async function editStudent(id) {
         editingStudentId = id;
 
         studentForm.reset();
-        formMessage.textContent = '';
+
+        if (formMessage) formMessage.textContent = '';
 
         document.getElementById('modalTitle').textContent = 'Cập nhật sinh viên';
         document.getElementById('studentCode').value = student.studentCode || '';
@@ -309,12 +349,23 @@ async function editStudent(id) {
         document.getElementById('academicYear').value = student.academicYear || '';
         document.getElementById('address').value = student.address || '';
 
+        if (accountSection) accountSection.style.display = 'none';
+
+        if (usernameInput) {
+            usernameInput.required = false;
+            usernameInput.disabled = true;
+        }
+
+        if (passwordInput) {
+            passwordInput.required = false;
+            passwordInput.disabled = true;
+        }
+
         studentModal.classList.add('show');
 
         await loadClasses(student.classId?._id || student.classId || '');
 
         document.getElementById('saveStudentButton').textContent = 'Cập nhật sinh viên';
-
     } catch (error) {
         showMessage(error.message);
         console.error('Lỗi lấy thông tin sinh viên:', error);
@@ -322,8 +373,26 @@ async function editStudent(id) {
 }
 
 function closeModal() {
+    if (!studentModal) return;
+
     studentModal.classList.remove('show');
-    document.getElementById('studentCode').disabled = false;
+
+    const studentCodeInput = document.getElementById('studentCode');
+
+    if (studentCodeInput) studentCodeInput.disabled = false;
+
+    if (accountSection) accountSection.style.display = '';
+
+    if (usernameInput) {
+        usernameInput.required = true;
+        usernameInput.disabled = false;
+    }
+
+    if (passwordInput) {
+        passwordInput.required = true;
+        passwordInput.disabled = false;
+    }
+
     editingStudentId = null;
 }
 
@@ -350,185 +419,246 @@ async function deleteStudent(id) {
 
         alert('Xóa sinh viên thành công');
 
-        if (currentPage > 1 && tableBody.querySelectorAll('tr').length === 1) {
+        if (currentPage > 1 && tableBody && tableBody.querySelectorAll('tr').length === 1) {
             currentPage--;
         }
 
         await loadStudents();
-
     } catch (error) {
         showMessage(error.message);
+        alert(error.message);
         console.error('Lỗi xóa sinh viên:', error);
     }
 }
 
-addStudentButton.addEventListener('click', openModal);
+if (addStudentButton) {
+    addStudentButton.addEventListener('click', openModal);
+}
 
-document.getElementById('closeModalButton').addEventListener('click', closeModal);
-document.getElementById('cancelButton').addEventListener('click', closeModal);
+const closeModalButton = document.getElementById('closeModalButton');
+const cancelButton = document.getElementById('cancelButton');
 
-studentModal.addEventListener('click', event => {
-    if (event.target === studentModal) {
-        closeModal();
-    }
-});
+if (closeModalButton) {
+    closeModalButton.addEventListener('click', closeModal);
+}
 
-tableBody.addEventListener('click', event => {
-    if (!isAdmin()) return;
+if (cancelButton) {
+    cancelButton.addEventListener('click', closeModal);
+}
 
-    const editButton = event.target.closest('.edit-button');
-    const deleteButton = event.target.closest('.delete-button');
+if (studentModal) {
+    studentModal.addEventListener('click', event => {
+        if (event.target === studentModal) closeModal();
+    });
+}
 
-    if (editButton) {
-        editStudent(editButton.dataset.id);
-    }
+if (tableBody) {
+    tableBody.addEventListener('click', event => {
+        if (!isAdmin()) return;
 
-    if (deleteButton) {
-        deleteStudent(deleteButton.dataset.id);
-    }
-});
+        const editButton = event.target.closest('.edit-button');
+        const deleteButton = event.target.closest('.delete-button');
 
-classSelect.addEventListener('change', () => {
-    if (!isAdmin()) return;
+        if (editButton) editStudent(editButton.dataset.id);
+        if (deleteButton) deleteStudent(deleteButton.dataset.id);
+    });
+}
 
-    const selectedOption = classSelect.options[classSelect.selectedIndex];
+if (classSelect) {
+    classSelect.addEventListener('change', () => {
+        if (!isAdmin()) return;
 
-    if (selectedOption?.dataset.academicYear) {
-        document.getElementById('academicYear').value =
-            selectedOption.dataset.academicYear;
-    }
-});
+        const selectedOption = classSelect.options[classSelect.selectedIndex];
 
-studentForm.addEventListener('submit', async event => {
-    event.preventDefault();
+        if (selectedOption?.dataset.academicYear) {
+            document.getElementById('academicYear').value =
+                selectedOption.dataset.academicYear;
+        }
+    });
+}
 
-    if (!isAdmin()) {
-        formMessage.textContent = 'Bạn không có quyền thực hiện thao tác này';
-        return;
-    }
+if (studentForm) {
+    studentForm.addEventListener('submit', async event => {
+        event.preventDefault();
 
-    const data = {
-        fullName: document.getElementById('fullName').value.trim(),
-        dateOfBirth: document.getElementById('dateOfBirth').value || undefined,
-        gender: document.getElementById('gender').value || undefined,
-        email: document.getElementById('email').value.trim(),
-        phone: document.getElementById('phone').value.trim(),
-        address: document.getElementById('address').value.trim(),
-        classId: classSelect.value,
-        academicYear: document.getElementById('academicYear').value.trim()
-    };
-
-    if (!editingStudentId) {
-        data.studentCode = document.getElementById('studentCode').value.trim();
-    }
-
-    if (
-        (!editingStudentId && !data.studentCode) ||
-        !data.fullName ||
-        !data.email ||
-        !data.classId
-    ) {
-        formMessage.textContent = 'Vui lòng nhập đầy đủ các trường bắt buộc';
-        return;
-    }
-
-    const saveButton = document.getElementById('saveStudentButton');
-
-    saveButton.disabled = true;
-    saveButton.textContent = 'Đang lưu...';
-    formMessage.textContent = '';
-
-    try {
-        const url = editingStudentId
-            ? `/api/students/${editingStudentId}`
-            : '/api/students';
-
-        const response = await fetch(url, {
-            method: editingStudentId ? 'PUT' : 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${token}`
-            },
-            body: JSON.stringify(data)
-        });
-
-        const result = await response.json();
-
-        if (!response.ok || !result.success) {
-            throw new Error(result.message || 'Lưu thông tin sinh viên thất bại');
+        if (!isAdmin()) {
+            if (formMessage) {
+                formMessage.textContent = 'Bạn không có quyền thực hiện thao tác này';
+            }
+            return;
         }
 
-        alert(editingStudentId
-            ? 'Cập nhật sinh viên thành công'
-            : 'Thêm sinh viên thành công');
+        const wasEditing = Boolean(editingStudentId);
 
-        closeModal();
+        const data = {
+            fullName: document.getElementById('fullName').value.trim(),
+            dateOfBirth: document.getElementById('dateOfBirth').value || undefined,
+            gender: document.getElementById('gender').value || undefined,
+            email: document.getElementById('email').value.trim(),
+            phone: document.getElementById('phone').value.trim(),
+            address: document.getElementById('address').value.trim(),
+            classId: classSelect.value,
+            academicYear: document.getElementById('academicYear').value.trim()
+        };
+
+        if (!wasEditing) {
+            data.studentCode = document.getElementById('studentCode').value.trim();
+            data.username = usernameInput?.value.trim() || '';
+            data.password = passwordInput?.value || '';
+        }
+
+        if (
+            (!wasEditing && (!data.studentCode || !data.username || !data.password)) ||
+            !data.fullName ||
+            !data.email ||
+            !data.classId
+        ) {
+            if (formMessage) {
+                formMessage.textContent = 'Vui lòng nhập đầy đủ các trường bắt buộc';
+            }
+            return;
+        }
+
+        if (!wasEditing && data.username.length < 4) {
+            if (formMessage) {
+                formMessage.textContent = 'Tên đăng nhập phải có ít nhất 4 ký tự';
+            }
+            return;
+        }
+
+        if (!wasEditing && data.password.length < 8) {
+            if (formMessage) {
+                formMessage.textContent = 'Mật khẩu phải có ít nhất 8 ký tự';
+            }
+            return;
+        }
+
+        const saveButton = document.getElementById('saveStudentButton');
+
+        saveButton.disabled = true;
+        saveButton.textContent = 'Đang lưu...';
+
+        if (formMessage) formMessage.textContent = '';
+
+        try {
+            const url = wasEditing
+                ? `/api/students/${editingStudentId}`
+                : '/api/students';
+
+            const response = await fetch(url, {
+                method: wasEditing ? 'PUT' : 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify(data)
+            });
+
+            const result = await response.json();
+
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || 'Lưu thông tin sinh viên thất bại');
+            }
+
+            if (wasEditing) {
+                alert('Cập nhật sinh viên thành công');
+            } else {
+                const savedUsername = result.data?.account?.username || data.username;
+
+                alert(
+                    `Tạo sinh viên và tài khoản đăng nhập thành công.\n\n` +
+                    `Tên đăng nhập: ${savedUsername}\n` +
+                    `Mật khẩu: ${data.password}\n\n` +
+                    `Vui lòng lưu lại thông tin và gửi cho sinh viên.`
+                );
+            }
+
+            closeModal();
+            currentPage = 1;
+
+            await loadStudents();
+        } catch (error) {
+            if (formMessage) formMessage.textContent = error.message;
+            console.error('Lỗi lưu sinh viên:', error);
+        } finally {
+            saveButton.disabled = false;
+            saveButton.textContent = wasEditing
+                ? 'Cập nhật sinh viên'
+                : 'Lưu sinh viên';
+        }
+    });
+}
+
+const searchButton = document.getElementById('searchButton');
+const resetButton = document.getElementById('resetButton');
+const previousButton = document.getElementById('previousButton');
+const nextButton = document.getElementById('nextButton');
+
+if (searchButton) {
+    searchButton.addEventListener('click', () => {
         currentPage = 1;
+        loadStudents();
+    });
+}
 
-        await loadStudents();
+if (keywordInput) {
+    keywordInput.addEventListener('keydown', event => {
+        if (event.key === 'Enter') {
+            currentPage = 1;
+            loadStudents();
+        }
+    });
+}
 
-    } catch (error) {
-        formMessage.textContent = error.message;
-        console.error('Lỗi lưu sinh viên:', error);
-
-    } finally {
-        saveButton.disabled = false;
-        saveButton.textContent = editingStudentId
-            ? 'Cập nhật sinh viên'
-            : 'Lưu sinh viên';
-    }
-});
-
-document.getElementById('searchButton').addEventListener('click', () => {
-    currentPage = 1;
-    loadStudents();
-});
-
-keywordInput.addEventListener('keydown', event => {
-    if (event.key === 'Enter') {
+if (statusFilter) {
+    statusFilter.addEventListener('change', () => {
         currentPage = 1;
         loadStudents();
-    }
-});
+    });
+}
 
-statusFilter.addEventListener('change', () => {
-    currentPage = 1;
-    loadStudents();
-});
+if (resetButton) {
+    resetButton.addEventListener('click', () => {
+        if (keywordInput) keywordInput.value = '';
+        if (statusFilter) statusFilter.value = '';
 
-document.getElementById('resetButton').addEventListener('click', () => {
-    keywordInput.value = '';
-    statusFilter.value = '';
-    currentPage = 1;
-    loadStudents();
-});
-
-document.getElementById('previousButton').addEventListener('click', () => {
-    if (currentPage > 1) {
-        currentPage--;
+        currentPage = 1;
         loadStudents();
-    }
-});
+    });
+}
 
-document.getElementById('nextButton').addEventListener('click', () => {
-    if (currentPage < totalPages) {
-        currentPage++;
-        loadStudents();
-    }
-});
+if (previousButton) {
+    previousButton.addEventListener('click', () => {
+        if (currentPage > 1) {
+            currentPage--;
+            loadStudents();
+        }
+    });
+}
 
-document.getElementById('logoutButton').addEventListener('click', () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    window.location.replace('/login.html');
-});
+if (nextButton) {
+    nextButton.addEventListener('click', () => {
+        if (currentPage < totalPages) {
+            currentPage++;
+            loadStudents();
+        }
+    });
+}
+
+const logoutButton = document.getElementById('logoutButton');
+
+if (logoutButton) {
+    logoutButton.addEventListener('click', () => {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        window.location.replace('/login.html');
+    });
+}
 
 async function initializePage() {
     const permitted = await checkPermission();
 
-    if (permitted) {
-        await loadStudents();
-    }
+    if (permitted) await loadStudents();
 }
 
 initializePage();

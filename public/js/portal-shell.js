@@ -78,7 +78,9 @@
                 }
             });
 
-            if (!response.ok) throw new Error('Phiên đăng nhập không hợp lệ');
+            if (!response.ok) {
+                throw new Error('Phiên đăng nhập không hợp lệ');
+            }
 
             const result = await response.json();
 
@@ -131,12 +133,12 @@
         }
 
         if (!content) {
-            console.warn('NTU Shell: Không tìm thấy vùng nội dung:', file);
+            console.error('Không tìm thấy vùng nội dung của trang:', file);
             return;
         }
 
         const oldHeader = document.querySelector(
-            '.student-tuition-page > .topbar, .page > .topbar, .profile-page > .topbar, .grades-page > .topbar, .curriculum-page > .topbar'
+            '.student-tuition-page > .topbar, .page > .topbar, .profile-page > .topbar, .grades-page > .topbar, .curriculum-page > .topbar, .conduct-page > .topbar'
         );
 
         const oldLogoutButton = document.getElementById('logoutButton');
@@ -184,6 +186,7 @@
 
             const iconNode = document.createElement('span');
             iconNode.className = 'ntu-nav-icon';
+            iconNode.setAttribute('aria-hidden', 'true');
             iconNode.textContent = icon;
 
             const labelNode = document.createElement('span');
@@ -209,13 +212,13 @@
             oldLogoutButton.addEventListener('click', logout);
             footer.appendChild(oldLogoutButton);
         } else {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.id = 'logoutButton';
-            button.className = 'ntu-logout';
-            button.textContent = '⇥ Đăng xuất';
-            button.addEventListener('click', logout);
-            footer.appendChild(button);
+            const logoutButton = document.createElement('button');
+            logoutButton.type = 'button';
+            logoutButton.id = 'logoutButton';
+            logoutButton.className = 'ntu-logout';
+            logoutButton.innerHTML = '<span aria-hidden="true">⇥</span> Đăng xuất';
+            logoutButton.addEventListener('click', logout);
+            footer.appendChild(logoutButton);
         }
 
         const main = document.createElement('main');

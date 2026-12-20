@@ -841,3 +841,29 @@
         width: 100%;
     }
 }
+
+#accountSection {
+    margin-top: 22px;
+}
+
+.account-note {
+    margin: 10px 0 0;
+    padding: 11px 14px;
+    border-radius: 8px;
+    background: #eef4fa;
+    color: #315f91;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+#accountSection input {
+    width: 100%;
+}
+
+#accountSection label span {
+    color: #dc3545;
+}
+
+#accountSection .form-section-title {
+    margin-bottom: 16px;
+}
