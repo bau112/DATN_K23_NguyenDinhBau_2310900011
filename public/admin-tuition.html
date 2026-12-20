@@ -159,7 +159,7 @@
                 <div class="section-heading tuition-list-heading">
                     <div>
                         <h2>Bảng dữ liệu học phí</h2>
-                        <p>Thông tin học phí và tình trạng thanh toán của sinh viên</p>
+                        <p>Thông tin học phí, hạn thanh toán và tình trạng thanh toán của sinh viên</p>
                     </div>
                 </div>
 
@@ -176,6 +176,7 @@
                                 <th>Tổng học phí</th>
                                 <th>Đã đóng</th>
                                 <th>Còn nợ</th>
+                                <th>Hạn thanh toán</th>
                                 <th>Trạng thái</th>
                                 <th>Thao tác</th>
                             </tr>
@@ -183,7 +184,7 @@
 
                         <tbody id="tuitionTableBody">
                             <tr>
-                                <td colspan="11" class="empty-cell">
+                                <td colspan="12" class="empty-cell">
                                     Đang tải dữ liệu...
                                 </td>
                             </tr>
@@ -213,7 +214,7 @@
                     <div class="modal-header">
                         <div>
                             <h2>Chi tiết học phí</h2>
-                            <p>Thông tin khoản thu và lịch sử thanh toán</p>
+                            <p>Thông tin khoản thu, hạn thanh toán và lịch sử thanh toán</p>
                         </div>
 
                         <button
@@ -323,6 +324,20 @@
                                 </select>
                                 <small>
                                     Để trống nếu muốn tạo học phí cho tất cả sinh viên đủ điều kiện.
+                                </small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="generateDueDate">
+                                    Hạn thanh toán <span>*</span>
+                                </label>
+                                <input
+                                    type="date"
+                                    id="generateDueDate"
+                                    required
+                                >
+                                <small>
+                                    Học phí chỉ được xem là quá hạn khi còn nợ và đã qua ngày này.
                                 </small>
                             </div>
 

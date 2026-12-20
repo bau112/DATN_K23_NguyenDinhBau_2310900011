@@ -40,6 +40,13 @@ router.get(
     tuitionController.getAdminTuitions
 );
 
+router.put(
+    '/:id/due-date',
+    protect,
+    authorize('Admin'),
+    tuitionController.updateTuitionDueDate
+);
+
 router.get(
     '/:id',
     protect,

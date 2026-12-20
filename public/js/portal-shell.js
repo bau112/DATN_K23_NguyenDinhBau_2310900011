@@ -32,8 +32,9 @@
         ['admin-grades.html', '/admin-grades.html', '▥', 'Quản lý điểm'],
         ['admin-conduct-scores.html', '/admin-conduct-scores.html', '★', 'Quản lý điểm rèn luyện'],
         ['admin-attendance.html', '/admin-attendance.html', '◷', 'Quản lý điểm danh'],
-        ['admin-exam-schedule.html', '/admin-exam-schedule.html', '▧', 'Quản lý lịch thi'],
-        ['admin-tuition.html', '/admin-tuition.html', '₫', 'Quản lý học phí']
+        ['admin-exam-schedules.html', '/admin-exam-schedules.html', '▧', 'Quản lý lịch thi'],
+        ['admin-tuition.html', '/admin-tuition.html', '₫', 'Quản lý học phí'],
+        ['admin-academic-warnings.html', '/admin-academic-warnings.html', '!', 'Quản lý cảnh báo học vụ']
     ];
 
     const teacherPages = [
@@ -112,7 +113,11 @@
 
         let content;
 
-        if (file === 'admin-tuition.html') {
+        if (
+            file === 'admin-tuition.html' ||
+            file === 'admin-academic-warnings.html' ||
+            file === 'admin-exam-schedules.html'
+        ) {
             content = document.querySelector('.page');
         } else {
             const selectors = [
@@ -173,6 +178,7 @@
 
         config.pages.forEach(([page, url, icon, label]) => {
             if (usedUrls.has(url)) return;
+
             usedUrls.add(url);
 
             const link = document.createElement('a');

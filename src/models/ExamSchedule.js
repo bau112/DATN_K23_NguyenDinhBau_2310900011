@@ -62,4 +62,5 @@ examScheduleSchema.index({
     status: 1
 });
 
-module.exports = mongoose.model('ExamSchedule', examScheduleSchema);
+module.exports = mongoose.models.ExamSchedule
+    || mongoose.model('ExamSchedule', examScheduleSchema);

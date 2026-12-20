@@ -9,7 +9,7 @@
         return;
     }
 
-    const element = id => document.getElementById(id);
+    const $ = id => document.getElementById(id);
 
     const dayNames = {
         2: 'Thứ 2',
@@ -25,7 +25,7 @@
     let allEnrollments = [];
 
     function setText(id, value) {
-        const target = element(id);
+        const target = $(id);
 
         if (target) {
             target.textContent = value ?? '--';
@@ -42,29 +42,69 @@
         })[character]);
     }
 
+    async function readResponse(response) {
+        try {
+            return await response.json();
+        } catch {
+            throw new Error('Máy chủ trả về dữ liệu không hợp lệ.');
+        }
+    }
+
     function showError(message) {
-        const error = element('errorMessage');
+        const error = $('errorMessage');
+
+        if (!error) return;
 
         error.textContent = message;
         error.classList.remove('hidden');
     }
 
     function hideError() {
-        element('errorMessage').classList.add('hidden');
+        $('errorMessage')?.classList.add('hidden');
+    }
+
+    function handleUnauthorized() {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        window.location.replace('/login.html');
+    }
+
+    async function fetchAPI(url) {
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        });
+
+        if (response.status === 401) {
+            handleUnauthorized();
+            return null;
+        }
+
+        const result = await readResponse(response);
+
+        if (!response.ok || !result.success) {
+            throw new Error(
+                result.message || 'Không thể tải dữ liệu từ máy chủ.'
+            );
+        }
+
+        return result;
     }
 
     function getCourse(enrollment) {
-        return enrollment.courseOfferingId || {};
-    }
-
-    function getSemester(enrollment) {
-        return getCourse(enrollment).semesterId || {};
+        return enrollment?.courseOfferingId || {};
     }
 
     function getSemesterName(semester) {
-        return semester.semesterName ||
-            semester.semesterCode ||
+        const name = semester?.semesterName ||
+            semester?.semesterCode ||
             'Chưa xác định';
+
+        return semester?.academicYear
+            ? `${name} - ${semester.academicYear}`
+            : name;
     }
 
     function getDayName(day) {
@@ -75,19 +115,24 @@
         const sessions = [];
 
         enrollments.forEach(enrollment => {
-            if (!['Enrolled', 'Completed'].includes(enrollment.status)) {
+            if (enrollment.status !== 'Enrolled') {
                 return;
             }
 
             const course = getCourse(enrollment);
 
-            if (!course || typeof course !== 'object' || !course._id) {
+            if (
+                !course ||
+                typeof course !== 'object' ||
+                !course._id
+            ) {
                 return;
             }
 
             const subject = course.subjectId || {};
             const teacher = course.teacherId || {};
             const semester = course.semesterId || {};
+
             const schedule = Array.isArray(course.schedule)
                 ? course.schedule
                 : [];
@@ -109,13 +154,18 @@
 
                 sessions.push({
                     id: `${course._id}-${index}`,
-                    courseOfferingId: course._id,
+                    courseOfferingId: String(course._id),
                     courseCode: course.courseCode || '--',
                     subjectCode: subject.subjectCode || '--',
                     subjectName: subject.subjectName || 'Chưa xác định',
                     credits: subject.credits ?? '--',
-                    teacherName: teacher.fullName || teacher.username || 'Chưa phân công',
-                    semesterId: semester._id || '',
+                    teacherName:
+                        teacher.fullName ||
+                        teacher.username ||
+                        'Chưa phân công',
+                    semesterId: semester._id
+                        ? String(semester._id)
+                        : '',
                     semesterName: getSemesterName(semester),
                     day,
                     startPeriod: start,
@@ -133,26 +183,43 @@
     }
 
     function loadSemesterOptions() {
-        const select = element('semesterFilter');
+        const select = $('semesterFilter');
+        const previousValue = select.value;
         const semesters = new Map();
 
-        allSessions.forEach(session => {
-            if (session.semesterId) {
+        allEnrollments.forEach(enrollment => {
+            if (enrollment.status !== 'Enrolled') {
+                return;
+            }
+
+            const semester = getCourse(enrollment).semesterId;
+
+            if (
+                semester &&
+                typeof semester === 'object' &&
+                semester._id
+            ) {
                 semesters.set(
-                    session.semesterId,
-                    session.semesterName
+                    String(semester._id),
+                    getSemesterName(semester)
                 );
             }
         });
 
         select.innerHTML = '<option value="">Tất cả học kỳ</option>';
 
-        semesters.forEach((name, id) => {
-            const option = document.createElement('option');
-            option.value = id;
-            option.textContent = name;
-            select.appendChild(option);
-        });
+        [...semesters.entries()]
+            .sort((a, b) => a[1].localeCompare(b[1], 'vi'))
+            .forEach(([id, name]) => {
+                const option = document.createElement('option');
+                option.value = id;
+                option.textContent = name;
+                select.appendChild(option);
+            });
+
+        if (semesters.has(previousValue)) {
+            select.value = previousValue;
+        }
     }
 
     function updateSummary(sessions) {
@@ -190,10 +257,12 @@
                         <span>👨‍🏫</span>
                         ${escapeHTML(session.teacherName)}
                     </span>
+
                     <span>
                         <span>📍</span>
                         ${escapeHTML(session.room)}
                     </span>
+
                     <span>
                         <span>📖</span>
                         ${escapeHTML(session.subjectCode)}
@@ -204,9 +273,9 @@
     }
 
     function renderSchedule(sessions) {
-        const grid = element('scheduleGrid');
-        const empty = element('emptyState');
-        const loading = element('loadingState');
+        const grid = $('scheduleGrid');
+        const empty = $('emptyState');
+        const loading = $('loadingState');
 
         loading.classList.add('hidden');
 
@@ -224,7 +293,7 @@
         empty.classList.add('hidden');
         grid.classList.remove('hidden');
 
-        const selectedDay = element('dayFilter').value;
+        const selectedDay = $('dayFilter').value;
 
         const days = selectedDay
             ? [Number(selectedDay)]
@@ -255,8 +324,8 @@
     }
 
     function applyFilters() {
-        const semesterId = element('semesterFilter').value;
-        const day = element('dayFilter').value;
+        const semesterId = $('semesterFilter').value;
+        const day = $('dayFilter').value;
 
         const filtered = allSessions.filter(session => {
             const matchesSemester =
@@ -272,43 +341,25 @@
     }
 
     async function loadSchedule() {
-        const loading = element('loadingState');
-        const empty = element('emptyState');
-        const grid = element('scheduleGrid');
+        const loading = $('loadingState');
+        const empty = $('emptyState');
+        const grid = $('scheduleGrid');
+        const refreshButton = $('refreshButton');
 
         loading.classList.remove('hidden');
         empty.classList.add('hidden');
         grid.classList.add('hidden');
 
+        refreshButton.disabled = true;
         hideError();
 
         try {
-            const headers = {
-                Authorization: `Bearer ${token}`
-            };
+            const profileResult = await fetchAPI('/api/students/me');
 
-            const profileResponse = await fetch('/api/students/me', {
-                method: 'GET',
-                headers
-            });
-
-            const profileResult = await profileResponse.json();
-
-            if (profileResponse.status === 401) {
-                localStorage.removeItem('token');
-                localStorage.removeItem('user');
-                window.location.replace('/login.html');
-                return;
-            }
-
-            if (!profileResponse.ok || !profileResult.success) {
-                throw new Error(
-                    profileResult.message ||
-                    'Không thể lấy thông tin sinh viên'
-                );
-            }
+            if (!profileResult) return;
 
             const student = profileResult.data || {};
+
             const user = JSON.parse(
                 localStorage.getItem('user') || '{}'
             );
@@ -321,31 +372,16 @@
                 'Sinh viên'
             );
 
-            const response = await fetch(
-                '/api/enrollments/my-enrollments',
-                {
-                    method: 'GET',
-                    headers
-                }
+            const enrollmentResult = await fetchAPI(
+                '/api/enrollments/my-enrollments'
             );
 
-            const result = await response.json();
+            if (!enrollmentResult) return;
 
-            if (response.status === 401) {
-                localStorage.removeItem('token');
-                localStorage.removeItem('user');
-                window.location.replace('/login.html');
-                return;
-            }
+            allEnrollments = Array.isArray(enrollmentResult.data)
+                ? enrollmentResult.data
+                : [];
 
-            if (!response.ok || !result.success) {
-                throw new Error(
-                    result.message ||
-                    'Không thể tải danh sách học phần đã đăng ký'
-                );
-            }
-
-            allEnrollments = result.data || [];
             allSessions = normalizeEnrollments(allEnrollments);
 
             loadSemesterOptions();
@@ -358,32 +394,27 @@
             grid.classList.add('hidden');
             empty.classList.add('hidden');
 
-            showError(error.message || 'Không thể tải lịch học.');
+            showError(
+                error.message || 'Không thể tải thời khóa biểu.'
+            );
+        } finally {
+            refreshButton.disabled = false;
         }
     }
 
-    element('semesterFilter').addEventListener(
-        'change',
-        applyFilters
-    );
+    $('semesterFilter').addEventListener('change', applyFilters);
 
-    element('dayFilter').addEventListener(
-        'change',
-        applyFilters
-    );
+    $('dayFilter').addEventListener('change', applyFilters);
 
-    element('resetFilter').addEventListener('click', () => {
-        element('semesterFilter').value = '';
-        element('dayFilter').value = '';
+    $('resetFilter').addEventListener('click', () => {
+        $('semesterFilter').value = '';
+        $('dayFilter').value = '';
         applyFilters();
     });
 
-    element('refreshButton').addEventListener(
-        'click',
-        loadSchedule
-    );
+    $('refreshButton').addEventListener('click', loadSchedule);
 
-    element('logoutButton').addEventListener('click', () => {
+    $('logoutButton').addEventListener('click', () => {
         if (!confirm('Bạn có chắc chắn muốn đăng xuất không?')) {
             return;
         }

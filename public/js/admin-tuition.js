@@ -24,6 +24,7 @@
         generateForm: $('generateTuitionForm'),
         generateSemester: $('generateSemester'),
         generateStudent: $('generateStudentId'),
+        generateDueDate: $('generateDueDate'),
         generateResult: $('generateTuitionResult'),
         search: $('tuitionSearch'),
         filterSemester: $('filterSemester'),
@@ -66,13 +67,32 @@
 
     function formatDate(value) {
         if (!value) return '—';
+
         const date = new Date(value);
-        return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('vi-VN');
+
+        return Number.isNaN(date.getTime())
+            ? '—'
+            : date.toLocaleDateString('vi-VN');
+    }
+
+    function formatDateInput(value) {
+        if (!value) return '';
+
+        const date = new Date(value);
+
+        if (Number.isNaN(date.getTime())) return '';
+
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+
+        return `${year}-${month}-${day}`;
     }
 
     function getId(value) {
         if (!value) return '';
         if (typeof value === 'string') return value;
+
         return String(value._id || value.id || '');
     }
 
@@ -121,40 +141,55 @@
 
     function showMessage(message, type = 'info') {
         if (!elements.message) return;
+
         elements.message.textContent = message;
         elements.message.className = `message ${type}`;
         elements.message.style.display = 'block';
     }
 
     function clearMessage() {
+        if (!elements.message) return;
+
         elements.message.textContent = '';
         elements.message.className = 'message';
         elements.message.style.display = 'none';
     }
 
     function getSemesterName(semester) {
-        return semester?.semesterName || semester?.name || semester?.semesterCode || 'Chưa đặt tên học kỳ';
+        return semester?.semesterName
+            || semester?.name
+            || semester?.semesterCode
+            || 'Chưa đặt tên học kỳ';
     }
 
     function fillSemesterOptions() {
         const options = semesters.map(semester => {
             const id = getId(semester);
             const name = `${getSemesterName(semester)} - ${semester.academicYear || ''}`;
+
             return `<option value="${escapeHTML(id)}">${escapeHTML(name)}</option>`;
         }).join('');
 
-        elements.rateSemester.innerHTML = '<option value="">Chọn học kỳ</option>' + options;
-        elements.generateSemester.innerHTML = '<option value="">Chọn học kỳ</option>' + options;
-        elements.filterSemester.innerHTML = '<option value="">Tất cả học kỳ</option>' + options;
+        elements.rateSemester.innerHTML =
+            '<option value="">Chọn học kỳ</option>' + options;
+
+        elements.generateSemester.innerHTML =
+            '<option value="">Chọn học kỳ</option>' + options;
+
+        elements.filterSemester.innerHTML =
+            '<option value="">Tất cả học kỳ</option>' + options;
 
         if (!semesters.length) {
-            elements.generateResult.textContent = 'Chưa có học kỳ. Vui lòng tạo học kỳ trước.';
+            elements.generateResult.textContent =
+                'Chưa có học kỳ. Vui lòng tạo học kỳ trước.';
         }
     }
 
     async function loadSemesters() {
         const result = await apiRequest(`${API}/semesters?limit=100`);
+
         semesters = getArray(result, ['semesters', 'items']);
+
         fillSemesterOptions();
 
         if (!semesters.length) {
@@ -164,22 +199,32 @@
 
     async function loadStudents() {
         const result = await apiRequest(`${API}/students?limit=1000`);
+
         students = getArray(result, ['students', 'items']);
 
         elements.generateStudent.innerHTML =
             '<option value="">Tất cả sinh viên</option>' +
             students.map(student => {
                 const id = getId(student);
-                return `<option value="${escapeHTML(id)}">${escapeHTML(student.studentCode || '')} - ${escapeHTML(student.fullName || '')}</option>`;
+
+                return `
+                    <option value="${escapeHTML(id)}">
+                        ${escapeHTML(student.studentCode || '')} -
+                        ${escapeHTML(student.fullName || '')}
+                    </option>
+                `;
             }).join('');
     }
 
     async function loadRates() {
         const result = await apiRequest(`${API}/tuitions/rates`);
+
         const rates = getArray(result, ['rates', 'tuitionRates', 'items']);
         const selectedId = elements.rateSemester.value;
 
-        const selectedRate = rates.find(rate => getId(rate.semesterId) === selectedId);
+        const selectedRate = rates.find(
+            rate => getId(rate.semesterId) === selectedId
+        );
 
         elements.unitPrice.value = selectedRate?.unitPrice ?? '';
         elements.rateNote.value = selectedRate?.note ?? '';
@@ -200,23 +245,78 @@
             Paid: 'success'
         };
 
-        return `<span class="status-badge ${styles[status] || 'neutral'}">${escapeHTML(statusLabel(status))}</span>`;
+        return `
+            <span class="status-badge ${styles[status] || 'neutral'}">
+                ${escapeHTML(statusLabel(status))}
+            </span>
+        `;
+    }
+
+    function isOverdue(tuition) {
+        const remaining = Number(tuition.remainingAmount || 0);
+
+        if (remaining <= 0 || !tuition.dueDate) {
+            return false;
+        }
+
+        const dueDate = new Date(tuition.dueDate);
+
+        if (Number.isNaN(dueDate.getTime())) {
+            return false;
+        }
+
+        return dueDate.getTime() < Date.now();
+    }
+
+    function renderDueDate(tuition) {
+        if (!tuition.dueDate) {
+            return `
+                <span class="status-badge neutral">
+                    Chưa đặt hạn
+                </span>
+            `;
+        }
+
+        const date = escapeHTML(formatDate(tuition.dueDate));
+
+        if (isOverdue(tuition)) {
+            return `
+                <div>
+                    <div>${date}</div>
+                    <span class="status-badge danger">Quá hạn</span>
+                </div>
+            `;
+        }
+
+        return date;
     }
 
     async function loadTuitions() {
-        elements.tableBody.innerHTML = '<tr><td colspan="11" class="empty-cell">Đang tải dữ liệu...</td></tr>';
+        elements.tableBody.innerHTML =
+            '<tr><td colspan="12" class="empty-cell">Đang tải dữ liệu...</td></tr>';
 
         const params = new URLSearchParams({
             page: String(currentPage),
             limit: String(pageSize)
         });
 
-        if (elements.search.value.trim()) params.set('search', elements.search.value.trim());
-        if (elements.filterSemester.value) params.set('semesterId', elements.filterSemester.value);
-        if (elements.filterStatus.value) params.set('status', elements.filterStatus.value);
+        if (elements.search.value.trim()) {
+            params.set('search', elements.search.value.trim());
+        }
+
+        if (elements.filterSemester.value) {
+            params.set('semesterId', elements.filterSemester.value);
+        }
+
+        if (elements.filterStatus.value) {
+            params.set('status', elements.filterStatus.value);
+        }
 
         try {
-            const result = await apiRequest(`${API}/tuitions?${params.toString()}`);
+            const result = await apiRequest(
+                `${API}/tuitions?${params.toString()}`
+            );
+
             const tuitions = getArray(result, ['tuitions', 'items']);
 
             totalPages = Math.max(1, Number(result.totalPages || 1));
@@ -224,14 +324,22 @@
             renderStatistics(tuitions, result);
             renderTuitionTable(tuitions);
 
-            elements.paginationInfo.textContent = `Trang ${currentPage} / ${totalPages}`;
+            elements.paginationInfo.textContent =
+                `Trang ${currentPage} / ${totalPages}`;
+
             elements.previousButton.disabled = currentPage <= 1;
             elements.nextButton.disabled = currentPage >= totalPages;
 
             return result;
         } catch (error) {
-            elements.tableBody.innerHTML =
-                `<tr><td colspan="11" class="empty-cell">${escapeHTML(error.message)}</td></tr>`;
+            elements.tableBody.innerHTML = `
+                <tr>
+                    <td colspan="12" class="empty-cell">
+                        ${escapeHTML(error.message)}
+                    </td>
+                </tr>
+            `;
+
             showMessage(error.message, 'error');
             throw error;
         }
@@ -241,25 +349,45 @@
         const summary = result.summary || {};
 
         $('totalTuitionCount').textContent =
-            Number(summary.totalCount ?? result.total ?? tuitions.length).toLocaleString('vi-VN');
+            Number(
+                summary.totalCount ?? result.total ?? tuitions.length
+            ).toLocaleString('vi-VN');
 
         $('totalTuitionAmount').textContent = formatMoney(
-            summary.totalAmount ?? tuitions.reduce((sum, item) => sum + Number(item.totalAmount || 0), 0)
+            summary.totalAmount ??
+            tuitions.reduce(
+                (sum, item) => sum + Number(item.totalAmount || 0),
+                0
+            )
         );
 
         $('totalPaidAmount').textContent = formatMoney(
-            summary.paidAmount ?? tuitions.reduce((sum, item) => sum + Number(item.paidAmount || 0), 0)
+            summary.paidAmount ??
+            tuitions.reduce(
+                (sum, item) => sum + Number(item.paidAmount || 0),
+                0
+            )
         );
 
         $('totalRemainingAmount').textContent = formatMoney(
-            summary.remainingAmount ?? tuitions.reduce((sum, item) => sum + Number(item.remainingAmount || 0), 0)
+            summary.remainingAmount ??
+            tuitions.reduce(
+                (sum, item) => sum + Number(item.remainingAmount || 0),
+                0
+            )
         );
     }
 
     function renderTuitionTable(tuitions) {
         if (!tuitions.length) {
-            elements.tableBody.innerHTML =
-                '<tr><td colspan="11" class="empty-cell">Chưa có dữ liệu học phí.</td></tr>';
+            elements.tableBody.innerHTML = `
+                <tr>
+                    <td colspan="12" class="empty-cell">
+                        Chưa có dữ liệu học phí.
+                    </td>
+                </tr>
+            `;
+
             return;
         }
 
@@ -278,8 +406,16 @@
                     <td>${formatMoney(tuition.totalAmount)}</td>
                     <td>${formatMoney(tuition.paidAmount)}</td>
                     <td>${formatMoney(tuition.remainingAmount)}</td>
+                    <td>${renderDueDate(tuition)}</td>
                     <td>${statusHTML(tuition.status)}</td>
-                    <td><button type="button" data-detail-id="${escapeHTML(getId(tuition))}">Chi tiết</button></td>
+                    <td>
+                        <button
+                            type="button"
+                            data-detail-id="${escapeHTML(getId(tuition))}"
+                        >
+                            Chi tiết
+                        </button>
+                    </td>
                 </tr>
             `;
         }).join('');
@@ -293,7 +429,11 @@
         const unitPrice = Number(elements.unitPrice.value);
 
         if (!semesterId || !Number.isFinite(unitPrice) || unitPrice <= 0) {
-            showMessage('Vui lòng chọn học kỳ và nhập đơn giá hợp lệ.', 'error');
+            showMessage(
+                'Vui lòng chọn học kỳ và nhập đơn giá hợp lệ.',
+                'error'
+            );
+
             return;
         }
 
@@ -313,7 +453,10 @@
                 })
             });
 
-            showMessage(result.message || 'Lưu đơn giá tín chỉ thành công.', 'success');
+            showMessage(
+                result.message || 'Lưu đơn giá tín chỉ thành công.',
+                'success'
+            );
         } catch (error) {
             showMessage(error.message, 'error');
         } finally {
@@ -327,13 +470,24 @@
 
         const semesterId = elements.generateSemester.value;
         const studentId = elements.generateStudent.value;
+        const dueDate = elements.generateDueDate.value;
 
         if (!semesterId) {
             elements.generateResult.textContent = 'Vui lòng chọn học kỳ.';
             return;
         }
 
-        const submitButton = elements.generateForm.querySelector('[type="submit"]');
+        if (!dueDate) {
+            elements.generateResult.textContent =
+                'Vui lòng chọn hạn thanh toán.';
+
+            elements.generateDueDate.focus();
+            return;
+        }
+
+        const submitButton =
+            elements.generateForm.querySelector('[type="submit"]');
+
         submitButton.disabled = true;
         submitButton.textContent = 'Đang tạo...';
 
@@ -342,6 +496,7 @@
                 method: 'POST',
                 body: JSON.stringify({
                     semesterId,
+                    dueDate,
                     ...(studentId ? { studentId } : {})
                 })
             });
@@ -361,6 +516,7 @@
             elements.search.value = '';
             elements.filterSemester.value = '';
             elements.filterStatus.value = '';
+
             currentPage = 1;
 
             await loadTuitions();
@@ -379,11 +535,14 @@
     }
 
     function renderTuitionItems(items) {
-        if (!Array.isArray(items) || !items.length) return '<p>Không có thông tin học phần.</p>';
+        if (!Array.isArray(items) || !items.length) {
+            return '<p>Không có thông tin học phần.</p>';
+        }
 
         return `
             <div class="detail-section">
                 <h3>Danh sách học phần</h3>
+
                 <div class="table-wrapper">
                     <table>
                         <thead>
@@ -395,6 +554,7 @@
                                 <th>Thành tiền</th>
                             </tr>
                         </thead>
+
                         <tbody>
                             ${items.map(item => `
                                 <tr>
@@ -413,17 +573,27 @@
     }
 
     function paymentMethodLabel(method) {
-        return ({ Cash: 'Tiền mặt', BankTransfer: 'Chuyển khoản', Other: 'Khác' })[method] || method || '—';
+        return ({
+            Cash: 'Tiền mặt',
+            BankTransfer: 'Chuyển khoản',
+            Other: 'Khác'
+        })[method] || method || '—';
     }
 
     function renderPayments(payments) {
         if (!Array.isArray(payments) || !payments.length) {
-            return '<div class="detail-section"><h3>Lịch sử thanh toán</h3><p>Chưa ghi nhận khoản thanh toán nào.</p></div>';
+            return `
+                <div class="detail-section">
+                    <h3>Lịch sử thanh toán</h3>
+                    <p>Chưa ghi nhận khoản thanh toán nào.</p>
+                </div>
+            `;
         }
 
         return `
             <div class="detail-section">
                 <h3>Lịch sử thanh toán</h3>
+
                 <div class="table-wrapper">
                     <table>
                         <thead>
@@ -435,6 +605,7 @@
                                 <th>Ghi chú</th>
                             </tr>
                         </thead>
+
                         <tbody>
                             ${payments.map(payment => `
                                 <tr>
@@ -452,6 +623,62 @@
         `;
     }
 
+    function renderDueDateEditor(tuition) {
+        const dueDate = formatDateInput(tuition.dueDate);
+        const overdue = isOverdue(tuition);
+
+        let statusText = 'Chưa đặt hạn thanh toán';
+
+        if (tuition.dueDate && overdue) {
+            statusText = 'Khoản học phí này đã quá hạn thanh toán.';
+        } else if (tuition.dueDate && Number(tuition.remainingAmount || 0) <= 0) {
+            statusText = 'Khoản học phí đã được thanh toán đủ.';
+        } else if (tuition.dueDate) {
+            statusText = 'Khoản học phí chưa quá hạn thanh toán.';
+        }
+
+        return `
+            <div class="detail-section">
+                <h3>Hạn thanh toán</h3>
+
+                <form id="dueDateForm" class="due-date-form">
+                    <div class="form-group">
+                        <label for="tuitionDueDate">
+                            Ngày hết hạn thanh toán
+                        </label>
+
+                        <input
+                            type="date"
+                            id="tuitionDueDate"
+                            value="${escapeHTML(dueDate)}"
+                        >
+
+                        <small>
+                            Để trống ngày và chọn xóa hạn nếu muốn bỏ hạn thanh toán.
+                        </small>
+                    </div>
+
+                    <p class="due-date-status">
+                        ${escapeHTML(statusText)}
+                    </p>
+
+                    <div class="modal-footer">
+                        <button type="submit" class="primary-button">
+                            Lưu hạn thanh toán
+                        </button>
+
+                        <button
+                            type="button"
+                            data-clear-due-date
+                        >
+                            Xóa hạn thanh toán
+                        </button>
+                    </div>
+                </form>
+            </div>
+        `;
+    }
+
     async function openTuitionDetail(id) {
         if (!id) {
             showMessage('Không xác định được mã học phí.', 'error');
@@ -461,11 +688,15 @@
         currentTuitionId = id;
         elements.detailModal.hidden = false;
         elements.detailContent.textContent = 'Đang tải chi tiết học phí...';
+
         elements.paymentForm.reset();
         elements.paymentForm.style.display = '';
 
         try {
-            const result = await apiRequest(`${API}/tuitions/${encodeURIComponent(id)}`);
+            const result = await apiRequest(
+                `${API}/tuitions/${encodeURIComponent(id)}`
+            );
+
             const tuition = result.tuition || result.data || result;
 
             if (!tuition || !tuition._id) {
@@ -479,19 +710,61 @@
             elements.detailContent.innerHTML = `
                 <div class="detail-section">
                     <h3>Thông tin học phí</h3>
+
                     <div class="detail-grid">
-                        <div><span>Mã học phí</span><strong>${escapeHTML(tuition.tuitionCode || '—')}</strong></div>
-                        <div><span>Mã sinh viên</span><strong>${escapeHTML(student.studentCode || '—')}</strong></div>
-                        <div><span>Họ và tên</span><strong>${escapeHTML(student.fullName || '—')}</strong></div>
-                        <div><span>Học kỳ</span><strong>${escapeHTML(getSemesterName(semester))}</strong></div>
-                        <div><span>Tổng số tín chỉ</span><strong>${Number(tuition.totalCredits || 0)}</strong></div>
-                        <div><span>Đơn giá tín chỉ</span><strong>${formatMoney(tuition.unitPrice)}</strong></div>
-                        <div><span>Tổng học phí</span><strong>${formatMoney(tuition.totalAmount)}</strong></div>
-                        <div><span>Đã thanh toán</span><strong>${formatMoney(tuition.paidAmount)}</strong></div>
-                        <div><span>Còn phải thu</span><strong>${formatMoney(remaining)}</strong></div>
-                        <div><span>Trạng thái</span><strong>${statusHTML(tuition.status)}</strong></div>
+                        <div>
+                            <span>Mã học phí</span>
+                            <strong>${escapeHTML(tuition.tuitionCode || '—')}</strong>
+                        </div>
+
+                        <div>
+                            <span>Mã sinh viên</span>
+                            <strong>${escapeHTML(student.studentCode || '—')}</strong>
+                        </div>
+
+                        <div>
+                            <span>Họ và tên</span>
+                            <strong>${escapeHTML(student.fullName || '—')}</strong>
+                        </div>
+
+                        <div>
+                            <span>Học kỳ</span>
+                            <strong>${escapeHTML(getSemesterName(semester))}</strong>
+                        </div>
+
+                        <div>
+                            <span>Tổng số tín chỉ</span>
+                            <strong>${Number(tuition.totalCredits || 0)}</strong>
+                        </div>
+
+                        <div>
+                            <span>Đơn giá tín chỉ</span>
+                            <strong>${formatMoney(tuition.unitPrice)}</strong>
+                        </div>
+
+                        <div>
+                            <span>Tổng học phí</span>
+                            <strong>${formatMoney(tuition.totalAmount)}</strong>
+                        </div>
+
+                        <div>
+                            <span>Đã thanh toán</span>
+                            <strong>${formatMoney(tuition.paidAmount)}</strong>
+                        </div>
+
+                        <div>
+                            <span>Còn phải thu</span>
+                            <strong>${formatMoney(remaining)}</strong>
+                        </div>
+
+                        <div>
+                            <span>Trạng thái</span>
+                            <strong>${statusHTML(tuition.status)}</strong>
+                        </div>
                     </div>
                 </div>
+
+                ${renderDueDateEditor(tuition)}
                 ${renderTuitionItems(tuition.items)}
                 ${renderPayments(tuition.payments)}
             `;
@@ -500,12 +773,82 @@
             elements.paymentAmount.value = remaining > 0 ? remaining : '';
             elements.paymentForm.style.display = remaining > 0 ? '' : 'none';
         } catch (error) {
-            elements.detailContent.innerHTML = `<p class="detail-error">${escapeHTML(error.message)}</p>`;
+            elements.detailContent.innerHTML = `
+                <p class="detail-error">
+                    ${escapeHTML(error.message)}
+                </p>
+            `;
         }
+    }
+
+    async function updateDueDate(dueDate, button) {
+        if (!currentTuitionId) return;
+
+        const originalText = button?.textContent || '';
+
+        if (button) {
+            button.disabled = true;
+            button.textContent = 'Đang cập nhật...';
+        }
+
+        try {
+            const result = await apiRequest(
+                `${API}/tuitions/${encodeURIComponent(currentTuitionId)}/due-date`,
+                {
+                    method: 'PUT',
+                    body: JSON.stringify({ dueDate })
+                }
+            );
+
+            showMessage(
+                result.message || 'Cập nhật hạn thanh toán thành công.',
+                'success'
+            );
+
+            await openTuitionDetail(currentTuitionId);
+            await loadTuitions();
+        } catch (error) {
+            showMessage(error.message, 'error');
+
+            if (button) {
+                button.disabled = false;
+                button.textContent = originalText;
+            }
+        }
+    }
+
+    async function saveDueDate(event) {
+        event.preventDefault();
+
+        const input = $('tuitionDueDate');
+
+        if (!input) return;
+
+        const dueDate = input.value.trim();
+
+        await updateDueDate(
+            dueDate || null,
+            event.submitter
+        );
+    }
+
+    async function clearDueDate(event) {
+        const button = event.target.closest('[data-clear-due-date]');
+
+        if (!button) return;
+
+        const confirmed = window.confirm(
+            'Bạn có chắc chắn muốn xóa hạn thanh toán của khoản học phí này?'
+        );
+
+        if (!confirmed) return;
+
+        await updateDueDate(null, button);
     }
 
     async function recordPayment(event) {
         event.preventDefault();
+
         if (!currentTuitionId) return;
 
         const amount = Number(elements.paymentAmount.value);
@@ -516,6 +859,7 @@
         }
 
         const button = elements.paymentForm.querySelector('[type="submit"]');
+
         button.disabled = true;
         button.textContent = 'Đang xử lý...';
 
@@ -535,6 +879,7 @@
             );
 
             alert(result.message || 'Ghi nhận thanh toán thành công.');
+
             await openTuitionDetail(currentTuitionId);
             await loadTuitions();
         } catch (error) {
@@ -553,8 +898,12 @@
 
     function closeModal(modal) {
         if (!modal) return;
+
         modal.hidden = true;
-        if (modal === elements.detailModal) currentTuitionId = null;
+
+        if (modal === elements.detailModal) {
+            currentTuitionId = null;
+        }
     }
 
     function bindEvents() {
@@ -569,12 +918,24 @@
         });
 
         elements.generateButton.addEventListener('click', openGenerateModal);
-        elements.closeGenerate.addEventListener('click', () => closeModal(elements.generateModal));
-        elements.generateOverlay.addEventListener('click', () => closeModal(elements.generateModal));
+
+        elements.closeGenerate.addEventListener('click', () => {
+            closeModal(elements.generateModal);
+        });
+
+        elements.generateOverlay.addEventListener('click', () => {
+            closeModal(elements.generateModal);
+        });
+
         elements.generateForm.addEventListener('submit', generateTuitions);
 
-        elements.closeDetail.addEventListener('click', () => closeModal(elements.detailModal));
-        elements.detailOverlay.addEventListener('click', () => closeModal(elements.detailModal));
+        elements.closeDetail.addEventListener('click', () => {
+            closeModal(elements.detailModal);
+        });
+
+        elements.detailOverlay.addEventListener('click', () => {
+            closeModal(elements.detailModal);
+        });
 
         elements.searchButton.addEventListener('click', () => {
             currentPage = 1;
@@ -614,8 +975,19 @@
 
         elements.tableBody.addEventListener('click', event => {
             const button = event.target.closest('[data-detail-id]');
-            if (button) openTuitionDetail(button.dataset.detailId);
+
+            if (button) {
+                openTuitionDetail(button.dataset.detailId);
+            }
         });
+
+        elements.detailContent.addEventListener('submit', event => {
+            if (event.target.id === 'dueDateForm') {
+                saveDueDate(event);
+            }
+        });
+
+        elements.detailContent.addEventListener('click', clearDueDate);
 
         elements.paymentForm.addEventListener('submit', recordPayment);
 
@@ -645,8 +1017,15 @@
         bindEvents();
 
         try {
-            await Promise.all([loadSemesters(), loadStudents()]);
-            await Promise.all([loadRates(), loadTuitions()]);
+            await Promise.all([
+                loadSemesters(),
+                loadStudents()
+            ]);
+
+            await Promise.all([
+                loadRates(),
+                loadTuitions()
+            ]);
         } catch (error) {
             showMessage(error.message, 'error');
             console.error('Lỗi khởi tạo trang học phí:', error);

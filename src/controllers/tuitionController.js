@@ -71,7 +71,7 @@ const getTuitionRates = async (req, res) => {
 
 const generateTuition = async (req, res) => {
     try {
-        const { semesterId, studentId } = req.body;
+        const { semesterId, studentId, dueDate } = req.body;
 
         if (!mongoose.Types.ObjectId.isValid(semesterId)) {
             return res.status(400).json({ success: false, message: 'Mã học kỳ không hợp lệ' });
@@ -81,12 +81,26 @@ const generateTuition = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Mã sinh viên không hợp lệ' });
         }
 
+        let parsedDueDate = null;
+
+        if (dueDate !== undefined && dueDate !== null && dueDate !== '') {
+            parsedDueDate = new Date(dueDate);
+
+            if (Number.isNaN(parsedDueDate.getTime())) {
+                return res.status(400).json({ success: false, message: 'Hạn thanh toán không hợp lệ' });
+            }
+
+            parsedDueDate.setHours(23, 59, 59, 999);
+        }
+
         const semester = await Semester.findById(semesterId);
+
         if (!semester) {
             return res.status(404).json({ success: false, message: 'Không tìm thấy học kỳ' });
         }
 
         const rate = await TuitionRate.findOne({ semesterId });
+
         if (!rate) {
             return res.status(400).json({
                 success: false,
@@ -95,6 +109,7 @@ const generateTuition = async (req, res) => {
         }
 
         const studentFilter = { status: 'Active' };
+
         if (studentId) studentFilter._id = studentId;
 
         const students = await Student.find(studentFilter).sort({ studentCode: 1 });
@@ -148,10 +163,13 @@ const generateTuition = async (req, res) => {
                     if (!offering || !subject) continue;
 
                     const offeringId = String(offering._id);
+
                     if (processedOfferings.has(offeringId)) continue;
+
                     processedOfferings.add(offeringId);
 
                     const credits = Number(subject.credits || 0);
+
                     if (!Number.isFinite(credits) || credits <= 0) continue;
 
                     items.push({
@@ -185,6 +203,7 @@ const generateTuition = async (req, res) => {
                     tuitionCode,
                     academicYear: semester.academicYear,
                     semesterName: semester.semesterName,
+                    dueDate: parsedDueDate,
                     unitPrice: Number(rate.unitPrice),
                     items,
                     note: 'Học phí được tạo từ các học phần đã đăng ký'
@@ -196,7 +215,8 @@ const generateTuition = async (req, res) => {
                     studentCode: student.studentCode,
                     fullName: student.fullName,
                     totalCredits: tuition.totalCredits,
-                    totalAmount: tuition.totalAmount
+                    totalAmount: tuition.totalAmount,
+                    dueDate: tuition.dueDate
                 });
             } catch (error) {
                 if (error.code === 11000) {
@@ -227,6 +247,67 @@ const generateTuition = async (req, res) => {
             data: created,
             skipped,
             failed
+        });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+};
+
+const updateTuitionDueDate = async (req, res) => {
+    try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Mã bảng học phí không hợp lệ'
+            });
+        }
+
+        const { dueDate } = req.body;
+
+        let parsedDueDate = null;
+
+        if (dueDate !== null && dueDate !== '') {
+            if (dueDate === undefined) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Vui lòng cung cấp hạn thanh toán'
+                });
+            }
+
+            parsedDueDate = new Date(dueDate);
+
+            if (Number.isNaN(parsedDueDate.getTime())) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Hạn thanh toán không hợp lệ'
+                });
+            }
+
+            parsedDueDate.setHours(23, 59, 59, 999);
+        }
+
+        const tuition = await Tuition.findById(req.params.id);
+
+        if (!tuition) {
+            return res.status(404).json({
+                success: false,
+                message: 'Không tìm thấy bảng học phí'
+            });
+        }
+
+        tuition.dueDate = parsedDueDate;
+        await tuition.save();
+
+        res.status(200).json({
+            success: true,
+            message: parsedDueDate
+                ? 'Cập nhật hạn thanh toán thành công'
+                : 'Đã xóa hạn thanh toán',
+            data: {
+                _id: tuition._id,
+                tuitionCode: tuition.tuitionCode,
+                dueDate: tuition.dueDate
+            }
         });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message });
@@ -398,9 +479,11 @@ const recordPayment = async (req, res) => {
 
         if (paymentDate) {
             const date = new Date(paymentDate);
+
             if (Number.isNaN(date.getTime())) {
                 return res.status(400).json({ success: false, message: 'Ngày thanh toán không hợp lệ' });
             }
+
             payment.paymentDate = date;
         }
 
@@ -463,6 +546,7 @@ module.exports = {
     setTuitionRate,
     getTuitionRates,
     generateTuition,
+    updateTuitionDueDate,
     getAdminTuitions,
     getTuitionById,
     recordPayment,

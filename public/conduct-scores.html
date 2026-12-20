@@ -10,57 +10,62 @@
 </head>
 <body>
     <div class="conduct-page">
-        <header class="topbar">
-            <div class="topbar-left">
-                <button class="menu-toggle" id="menuToggle" type="button">☰</button>
-                <div>
-                    <div class="page-heading">Điểm rèn luyện</div>
-                    <div class="page-subheading">Kết quả đánh giá và xếp loại rèn luyện sinh viên</div>
-                </div>
-            </div>
-        </header>
-
         <main class="container">
-            <section class="welcome-section">
+            <header class="schedule-header">
                 <div>
-                    <span class="section-label">KẾT QUẢ HỌC TẬP VÀ RÈN LUYỆN</span>
-                    <h1>Kết quả điểm rèn luyện</h1>
-                    <p>Theo dõi điểm rèn luyện và xếp loại theo từng học kỳ.</p>
+                    <span class="page-eyebrow">CỔNG THÔNG TIN SINH VIÊN</span>
+                    <h1>Điểm rèn luyện</h1>
+                    <p>Theo dõi kết quả đánh giá và xếp loại rèn luyện theo từng học kỳ.</p>
                 </div>
+            </header>
+
+            <section class="conduct-summary">
+                <article class="summary-card">
+                    <div class="summary-icon blue">▦</div>
+                    <div>
+                        <span>Tổng số học kỳ</span>
+                        <strong id="totalSemesters">0</strong>
+                    </div>
+                </article>
+
+                <article class="summary-card">
+                    <div class="summary-icon green">★</div>
+                    <div>
+                        <span>Điểm rèn luyện gần nhất</span>
+                        <strong id="latestScore">--</strong>
+                    </div>
+                </article>
+
+                <article class="summary-card">
+                    <div class="summary-icon orange">✓</div>
+                    <div>
+                        <span>Xếp loại gần nhất</span>
+                        <strong id="latestClassification">--</strong>
+                    </div>
+                </article>
             </section>
 
-            <section class="summary-grid">
-                <article class="summary-card">
-                    <span class="summary-label">Tổng số học kỳ</span>
-                    <strong id="totalSemesters">0</strong>
-                    <span class="summary-note">Có dữ liệu đánh giá</span>
-                </article>
-                <article class="summary-card">
-                    <span class="summary-label">Điểm rèn luyện gần nhất</span>
-                    <strong id="latestScore">--</strong>
-                    <span class="summary-note">Thang điểm 100</span>
-                </article>
-                <article class="summary-card">
-                    <span class="summary-label">Xếp loại gần nhất</span>
-                    <strong id="latestClassification">--</strong>
-                    <span class="summary-note">Theo kết quả được duyệt</span>
-                </article>
-            </section>
-
-            <section class="content-card">
-                <div class="card-heading">
+            <section class="schedule-panel">
+                <div class="panel-heading">
                     <div>
                         <h2>Lịch sử điểm rèn luyện</h2>
-                        <p>Kết quả đánh giá theo từng học kỳ</p>
+                        <p>Kết quả đánh giá và trạng thái xét duyệt theo từng học kỳ.</p>
                     </div>
-                    <button class="refresh-button" id="refreshButton" type="button">↻ Làm mới</button>
+
+                    <button class="refresh-button" id="refreshButton" type="button">
+                        ↻ Làm mới
+                    </button>
                 </div>
 
-                <div id="loadingMessage" class="message">Đang tải dữ liệu...</div>
-                <div id="errorMessage" class="message error-message" hidden></div>
+                <div id="loadingMessage" class="loading-state">
+                    <span class="loading-spinner"></span>
+                    Đang tải dữ liệu điểm rèn luyện...
+                </div>
+
+                <div id="errorMessage" class="error-message" hidden></div>
 
                 <div class="table-wrapper">
-                    <table>
+                    <table class="conduct-table">
                         <thead>
                             <tr>
                                 <th>STT</th>
@@ -74,24 +79,40 @@
                         </thead>
                         <tbody id="conductScoreTable">
                             <tr>
-                                <td colspan="7" class="empty-cell">Đang tải dữ liệu...</td>
+                                <td colspan="7" class="empty-cell">
+                                    Đang tải dữ liệu...
+                                </td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
+
+                <div class="conduct-note">
+                    <span class="note-icon">ⓘ</span>
+                    <div>
+                        <strong>Lưu ý</strong>
+                        <p>
+                            Điểm rèn luyện được tổng hợp theo từng học kỳ.
+                            Kết quả chính thức được xác định theo trạng thái xét duyệt của nhà trường.
+                        </p>
+                    </div>
+                </div>
             </section>
 
-            <section class="content-card detail-card" id="detailCard" hidden>
-                <div class="card-heading">
+            <section class="schedule-panel detail-panel" id="detailCard" hidden>
+                <div class="panel-heading">
                     <div>
                         <h2>Chi tiết đánh giá</h2>
                         <p id="detailSemester">Thông tin học kỳ</p>
                     </div>
-                    <button class="refresh-button" id="closeDetail" type="button">Đóng</button>
+
+                    <button class="refresh-button" id="closeDetail" type="button">
+                        Đóng
+                    </button>
                 </div>
 
                 <div class="table-wrapper">
-                    <table>
+                    <table class="conduct-table criteria-table">
                         <thead>
                             <tr>
                                 <th>Nhóm tiêu chí</th>
@@ -105,9 +126,12 @@
                     </table>
                 </div>
 
-                <div class="comment-box">
-                    <strong>Nhận xét chung</strong>
-                    <p id="generalComment">Chưa có nhận xét.</p>
+                <div class="conduct-note">
+                    <span class="note-icon">✎</span>
+                    <div>
+                        <strong>Nhận xét chung</strong>
+                        <p id="generalComment">Chưa có nhận xét.</p>
+                    </div>
                 </div>
             </section>
         </main>

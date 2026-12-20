@@ -46,7 +46,7 @@
 
 .admin-tuition-page button {
     cursor: pointer;
-    transition: background .2s ease, border-color .2s ease, transform .2s ease;
+    transition: background .2s ease, border-color .2s ease, color .2s ease, transform .2s ease;
 }
 
 .admin-tuition-page button:disabled {
@@ -267,6 +267,12 @@
     box-shadow: 0 0 0 3px rgba(49, 95, 145, .1);
 }
 
+.admin-tuition-page .form-group small {
+    color: #84909d;
+    font-size: 10px;
+    line-height: 1.6;
+}
+
 .admin-tuition-page .rate-submit .primary-button {
     width: 100%;
     min-height: 42px;
@@ -301,7 +307,7 @@
 
 .admin-tuition-page table {
     width: 100%;
-    min-width: 1050px;
+    min-width: 1200px;
     border-collapse: collapse;
     background: #fff;
 }
@@ -339,6 +345,60 @@
     padding: 30px 15px;
     color: #8995a2;
     text-align: center;
+}
+
+.admin-tuition-page .table-wrapper td button {
+    min-height: 30px;
+    padding: 0 12px;
+    border: 1px solid #d8e4f0;
+    border-radius: 6px;
+    background: #f0f5fa;
+    color: #315f91;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.admin-tuition-page .table-wrapper td button:hover {
+    border-color: #315f91;
+    background: #e5eef7;
+}
+
+.admin-tuition-page .status-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 24px;
+    padding: 4px 9px;
+    border: 1px solid transparent;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.admin-tuition-page .status-badge.danger {
+    border-color: #f3d0d2;
+    background: #fdecee;
+    color: #a52e35;
+}
+
+.admin-tuition-page .status-badge.warning {
+    border-color: #f2dfb5;
+    background: #fff5df;
+    color: #9a6817;
+}
+
+.admin-tuition-page .status-badge.success {
+    border-color: #ccebd8;
+    background: #e8f6ee;
+    color: #176b42;
+}
+
+.admin-tuition-page .status-badge.neutral {
+    border-color: #e1e6ec;
+    background: #f1f4f7;
+    color: #667587;
 }
 
 .admin-tuition-page .table-footer {
@@ -497,12 +557,6 @@
     display: block;
 }
 
-.admin-tuition-page .form-group small {
-    color: #84909d;
-    font-size: 10px;
-    line-height: 1.6;
-}
-
 .admin-tuition-page .detail-section {
     margin-bottom: 20px;
 }
@@ -568,6 +622,66 @@
 
 .admin-tuition-page .detail-section td {
     color: #34465a;
+}
+
+.admin-tuition-page .due-date-form {
+    padding: 16px;
+    border: 1px solid #e5ebf1;
+    border-radius: 10px;
+    background: #f8fafc;
+}
+
+.admin-tuition-page .due-date-form .form-group {
+    margin-bottom: 10px;
+}
+
+.admin-tuition-page .due-date-form input[type="date"] {
+    max-width: 320px;
+    background: #fff;
+}
+
+.admin-tuition-page .due-date-status {
+    margin: 8px 0 0;
+    color: #667587;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.admin-tuition-page .due-date-form .modal-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 10px;
+    padding-top: 14px;
+}
+
+.admin-tuition-page .due-date-form .modal-footer button {
+    min-height: 38px;
+    padding: 0 15px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.admin-tuition-page .due-date-form .modal-footer .primary-button {
+    border: 0;
+    background: #315f91;
+    color: #fff;
+}
+
+.admin-tuition-page .due-date-form .modal-footer .primary-button:hover {
+    background: #244b75;
+}
+
+.admin-tuition-page .due-date-form .modal-footer button[data-clear-due-date] {
+    border: 1px solid #e7c9cb;
+    background: #fff;
+    color: #a52e35;
+}
+
+.admin-tuition-page .due-date-form .modal-footer button[data-clear-due-date]:hover {
+    border-color: #c84b52;
+    background: #fff3f3;
 }
 
 .admin-tuition-page .detail-error {
@@ -656,5 +770,17 @@
 
     .admin-tuition-page .detail-grid {
         grid-template-columns: 1fr;
+    }
+
+    .admin-tuition-page .due-date-form {
+        padding: 12px;
+    }
+
+    .admin-tuition-page .due-date-form .modal-footer {
+        flex-direction: column;
+    }
+
+    .admin-tuition-page .due-date-form .modal-footer button {
+        width: 100%;
     }
 }

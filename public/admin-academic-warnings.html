@@ -1,0 +1,291 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý cảnh báo học vụ | NTU</title>
+    <link rel="stylesheet" href="/css/common.css">
+    <link rel="stylesheet" href="/css/admin-academic-warnings.css">
+</head>
+<body>
+    <div class="page">
+        <main class="content admin-academic-warnings-page">
+
+            <div class="page-header">
+                <div>
+                    <h1>Quản lý cảnh báo học vụ</h1>
+                    <p class="page-description">
+                        Quản lý vi phạm pháp luật, vi phạm nội quy nhà trường
+                        và cảnh báo quá hạn đóng học phí.
+                    </p>
+                </div>
+
+                <button
+                    type="button"
+                    id="createWarningButton"
+                    class="primary-button">
+                    Tạo cảnh báo
+                </button>
+            </div>
+
+            <div id="warningMessage" class="message"></div>
+
+            <section class="statistics">
+                <div class="stat-card">
+                    <p>Tổng cảnh báo</p>
+                    <h2 id="totalWarningCount">0</h2>
+                </div>
+
+                <div class="stat-card">
+                    <p>Vi phạm pháp luật</p>
+                    <h2 id="legalViolationCount">0</h2>
+                </div>
+
+                <div class="stat-card">
+                    <p>Vi phạm nội quy</p>
+                    <h2 id="schoolRuleViolationCount">0</h2>
+                </div>
+
+                <div class="stat-card">
+                    <p>Quá hạn học phí</p>
+                    <h2 id="overdueTuitionCount">0</h2>
+                </div>
+            </section>
+
+            <section class="filter-card">
+                <div class="section-heading">
+                    <div>
+                        <h2>Tra cứu cảnh báo</h2>
+                        <p>Tìm kiếm theo sinh viên, loại cảnh báo và trạng thái.</p>
+                    </div>
+                </div>
+
+                <div class="filter-grid">
+                    <div class="form-group">
+                        <label for="warningSearch">Tìm kiếm</label>
+                        <input
+                            type="search"
+                            id="warningSearch"
+                            placeholder="Mã sinh viên, họ tên hoặc nội dung..."
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="warningTypeFilter">Loại cảnh báo</label>
+                        <select id="warningTypeFilter">
+                            <option value="">Tất cả loại cảnh báo</option>
+                            <option value="LegalViolation">Vi phạm pháp luật</option>
+                            <option value="SchoolRuleViolation">Vi phạm nội quy nhà trường</option>
+                            <option value="OverdueTuition">Quá hạn đóng học phí</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="warningStatusFilter">Trạng thái</label>
+                        <select id="warningStatusFilter">
+                            <option value="">Tất cả trạng thái</option>
+                            <option value="Active">Đang xử lý</option>
+                            <option value="Resolved">Đã xử lý</option>
+                            <option value="Cancelled">Đã hủy</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="filter-actions">
+                    <button type="button" id="searchWarningButton" class="primary-button">
+                        Tìm kiếm
+                    </button>
+                </div>
+            </section>
+
+            <section class="table-card">
+                <div class="section-heading">
+                    <div>
+                        <h2>Danh sách cảnh báo học vụ</h2>
+                        <p>
+                            Cảnh báo vi phạm được quản lý thủ công;
+                            cảnh báo học phí được hệ thống tự động cập nhật.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>STT</th>
+                                <th>Mã sinh viên</th>
+                                <th>Họ và tên</th>
+                                <th>Loại cảnh báo</th>
+                                <th>Nội dung</th>
+                                <th>Ngày vi phạm</th>
+                                <th>Mức độ</th>
+                                <th>Trạng thái</th>
+                                <th>Thao tác</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="warningTableBody">
+                            <tr>
+                                <td colspan="9" class="empty-cell">
+                                    Đang tải dữ liệu...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="table-footer">
+                    <span id="warningPaginationInfo">Trang 1</span>
+
+                    <div class="pagination-controls">
+                        <button type="button" id="previousWarningPage">
+                            Trang trước
+                        </button>
+
+                        <button type="button" id="nextWarningPage">
+                            Trang sau
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <div id="warningModal" class="warning-modal" hidden>
+                <div class="modal-overlay" id="warningModalOverlay"></div>
+
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <div>
+                            <h2 id="warningModalTitle">Tạo cảnh báo học vụ</h2>
+                            <p>Nhập thông tin vi phạm của sinh viên.</p>
+                        </div>
+
+                        <button
+                            type="button"
+                            id="closeWarningModal"
+                            class="modal-close"
+                            aria-label="Đóng">
+                            ×
+                        </button>
+                    </div>
+
+                    <form id="warningForm">
+                        <div class="modal-body">
+
+                            <input type="hidden" id="warningId">
+
+                            <div class="form-group">
+                                <label for="warningStudent">
+                                    Sinh viên <span>*</span>
+                                </label>
+                                <select id="warningStudent" required>
+                                    <option value="">Chọn sinh viên</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="warningType">
+                                    Loại vi phạm <span>*</span>
+                                </label>
+                                <select id="warningType" required>
+                                    <option value="">Chọn loại vi phạm</option>
+                                    <option value="LegalViolation">Vi phạm pháp luật</option>
+                                    <option value="SchoolRuleViolation">Vi phạm nội quy nhà trường</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="warningTitle">
+                                    Tiêu đề cảnh báo <span>*</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    id="warningTitle"
+                                    maxlength="200"
+                                    placeholder="Nhập tiêu đề cảnh báo"
+                                    required
+                                >
+                            </div>
+
+                            <div class="form-group">
+                                <label for="warningIncidentDate">
+                                    Ngày vi phạm <span>*</span>
+                                </label>
+                                <input
+                                    type="date"
+                                    id="warningIncidentDate"
+                                    required
+                                >
+                            </div>
+
+                            <div class="form-group">
+                                <label for="warningSeverity">
+                                    Mức độ vi phạm <span>*</span>
+                                </label>
+                                <select id="warningSeverity" required>
+                                    <option value="Low">Nhẹ</option>
+                                    <option value="Medium" selected>Trung bình</option>
+                                    <option value="High">Nghiêm trọng</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="warningDescription">
+                                    Nội dung vi phạm <span>*</span>
+                                </label>
+                                <textarea
+                                    id="warningDescription"
+                                    rows="4"
+                                    placeholder="Mô tả chi tiết nội dung vi phạm"
+                                    required
+                                ></textarea>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="warningActionTaken">
+                                    Hình thức xử lý
+                                </label>
+                                <textarea
+                                    id="warningActionTaken"
+                                    rows="3"
+                                    placeholder="Nhập hình thức xử lý nếu có"
+                                ></textarea>
+                            </div>
+
+                            <div class="form-group" id="warningStatusGroup" hidden>
+                                <label for="warningStatus">
+                                    Trạng thái xử lý
+                                </label>
+                                <select id="warningStatus">
+                                    <option value="Active">Đang xử lý</option>
+                                    <option value="Resolved">Đã xử lý</option>
+                                    <option value="Cancelled">Đã hủy</option>
+                                </select>
+                            </div>
+
+                        </div>
+
+                        <div class="modal-footer">
+                            <button
+                                type="button"
+                                id="cancelWarningButton"
+                                class="secondary-button">
+                                Đóng
+                            </button>
+
+                            <button type="submit" class="primary-button">
+                                Lưu cảnh báo
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script src="/js/portal-shell.js"></script>
+    <script src="/js/admin-academic-warnings.js"></script>
+</body>
+</html>

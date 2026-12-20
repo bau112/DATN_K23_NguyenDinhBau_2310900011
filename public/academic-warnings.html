@@ -1,0 +1,128 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cảnh báo học vụ | NTU</title>
+    <link rel="stylesheet" href="/css/common.css">
+    <link rel="stylesheet" href="/css/student-academic-warnings.css">
+</head>
+<body>
+    <div class="page">
+        <main class="content student-academic-warnings-page">
+
+            <div class="page-header">
+                <div>
+                    <span class="page-eyebrow">THÔNG TIN HỌC VỤ</span>
+                    <h1>Cảnh báo học vụ</h1>
+                    <p class="page-description">
+                        Theo dõi các thông báo vi phạm và tình trạng quá hạn đóng học phí.
+                    </p>
+                </div>
+
+                <button type="button" id="refreshWarningsButton" class="refresh-button">
+                    ↻ Làm mới
+                </button>
+            </div>
+
+            <div id="studentWarningMessage" class="message"></div>
+
+            <section class="warning-statistics">
+                <div class="stat-card">
+                    <div class="stat-icon total-icon">!</div>
+                    <div>
+                        <p>Tổng số cảnh báo</p>
+                        <h2 id="studentTotalWarnings">0</h2>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon legal-icon">⚖</div>
+                    <div>
+                        <p>Vi phạm pháp luật</p>
+                        <h2 id="studentLegalCount">0</h2>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon rule-icon">▤</div>
+                    <div>
+                        <p>Vi phạm nội quy</p>
+                        <h2 id="studentRuleCount">0</h2>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon tuition-icon">₫</div>
+                    <div>
+                        <p>Quá hạn học phí</p>
+                        <h2 id="studentOverdueCount">0</h2>
+                    </div>
+                </div>
+            </section>
+
+            <section class="warning-notice">
+                <div class="notice-icon">ⓘ</div>
+                <div>
+                    <strong>Lưu ý dành cho sinh viên</strong>
+                    <p>
+                        Vui lòng theo dõi các cảnh báo bên dưới và liên hệ
+                        phòng ban phụ trách để được hướng dẫn xử lý khi cần thiết.
+                    </p>
+                </div>
+            </section>
+
+            <section class="warning-list-section">
+                <div class="section-heading">
+                    <div>
+                        <h2>Danh sách cảnh báo</h2>
+                        <p>Các cảnh báo được ghi nhận trong hồ sơ sinh viên.</p>
+                    </div>
+                </div>
+
+                <div class="warning-filters">
+                    <div class="form-group">
+                        <label for="filterWarningType">Loại cảnh báo</label>
+                        <select id="filterWarningType">
+                            <option value="">Tất cả loại cảnh báo</option>
+                            <option value="LegalViolation">Vi phạm pháp luật</option>
+                            <option value="SchoolRuleViolation">Vi phạm nội quy nhà trường</option>
+                            <option value="OverdueTuition">Quá hạn đóng học phí</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="filterWarningStatus">Trạng thái xử lý</label>
+                        <select id="filterWarningStatus">
+                            <option value="">Tất cả trạng thái</option>
+                            <option value="Active">Đang xử lý</option>
+                            <option value="Resolved">Đã xử lý</option>
+                            <option value="Cancelled">Đã hủy</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="studentWarningList" class="warning-list">
+                    <div class="warning-empty">
+                        Đang tải thông tin cảnh báo...
+                    </div>
+                </div>
+
+                <div id="studentWarningEmpty" class="warning-empty" hidden>
+                    <div class="empty-icon">✓</div>
+                    <h3>Chưa có cảnh báo học vụ</h3>
+                    <p>
+                        Hiện tại hồ sơ của bạn không có cảnh báo nào
+                        thuộc các nhóm được hệ thống quản lý.
+                    </p>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script src="/js/portal-shell.js"></script>
+    <script src="/js/student-academic-warnings.js"></script>
+</body>
+</html>

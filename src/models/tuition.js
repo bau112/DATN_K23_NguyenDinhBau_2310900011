@@ -107,6 +107,10 @@ const tuitionSchema = new mongoose.Schema({
         required: true,
         trim: true
     },
+    dueDate: {
+        type: Date,
+        default: null
+    },
     unitPrice: {
         type: Number,
         required: true,
