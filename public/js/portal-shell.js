@@ -5,13 +5,8 @@
     const path = window.location.pathname;
     const file = path.split('/').pop() || 'dashboard.html';
 
-    if (file === 'dashboard.html' || file === '') {
-        return;
-    }
-
-    if (document.querySelector('.ntu-shell')) {
-        return;
-    }
+    if (file === 'dashboard.html' || file === '') return;
+    if (document.querySelector('.ntu-shell')) return;
 
     const studentPages = [
         ['profile.html', '/profile.html', '♙', 'Thông tin sinh viên'],
@@ -20,7 +15,6 @@
         ['conduct-scores.html', '/conduct-scores.html', '★', 'Điểm rèn luyện'],
         ['schedule.html', '/schedule.html', '▦', 'Lịch học'],
         ['exam-schedule.html', '/exam-schedule.html', '▧', 'Lịch thi'],
-        ['course-registration.html', '/course-registration.html', '＋', 'Đăng ký học'],
         ['tuition.html', '/tuition.html', '₫', 'Học phí'],
         ['academic-warnings.html', '/academic-warnings.html', '!', 'Cảnh báo học vụ'],
         ['feedback.html', '/feedback.html', '✉', 'Phản hồi nhà trường']
@@ -37,15 +31,17 @@
         ['enrollments.html', '/enrollments.html', '＋', 'Đăng ký học phần'],
         ['admin-grades.html', '/admin-grades.html', '▥', 'Quản lý điểm'],
         ['admin-conduct-scores.html', '/admin-conduct-scores.html', '★', 'Quản lý điểm rèn luyện'],
-        ['admin-attendance.html', '/admin-attendance.html', '◷', 'Quản lý điểm danh']
+        ['admin-attendance.html', '/admin-attendance.html', '◷', 'Quản lý điểm danh'],
+        ['admin-exam-schedule.html', '/admin-exam-schedule.html', '▧', 'Quản lý lịch thi'],
+        ['admin-tuition.html', '/admin-tuition.html', '₫', 'Quản lý học phí']
     ];
 
-   const teacherPages = [
-    ['students.html', '/students.html', '♙', 'Sinh viên'],
-    ['teacher-courses.html', '/teacher-courses.html', '▣', 'Học phần giảng dạy'],
-    ['teacher-grades.html', '/teacher-grades.html', '▥', 'Quản lý điểm'],
-    ['teacher-attendance.html', '/teacher-attendance.html', '◷', 'Điểm danh']
-];
+    const teacherPages = [
+        ['students.html', '/students.html', '♙', 'Sinh viên'],
+        ['teacher-courses.html', '/teacher-courses.html', '▣', 'Học phần giảng dạy'],
+        ['teacher-grades.html', '/teacher-grades.html', '▥', 'Quản lý điểm'],
+        ['teacher-attendance.html', '/teacher-attendance.html', '◷', 'Điểm danh']
+    ];
 
     const roleConfig = {
         Student: {
@@ -77,15 +73,12 @@
 
         try {
             const response = await fetch('/api/auth/me', {
-                method: 'GET',
                 headers: {
                     Authorization: `Bearer ${token}`
                 }
             });
 
-            if (!response.ok) {
-                throw new Error('Phiên đăng nhập không hợp lệ');
-            }
+            if (!response.ok) throw new Error('Phiên đăng nhập không hợp lệ');
 
             const result = await response.json();
 
@@ -108,31 +101,32 @@
             return;
         }
 
-        const links = config.pages;
-        const currentPage = links.find(item => item[0] === file);
+        const currentPage = config.pages.find(item => item[0] === file);
 
         if (!currentPage) {
             window.location.replace('/dashboard.html');
             return;
         }
 
-        const contentSelectors = [
-        '.page > .content',
-        '.profile-page > .container',
-        '.grades-page > .container',
-        '.curriculum-page > .container',
-        '.conduct-page > .container',
-        '.page-content',
-        'main .content'
-        ];
+        let content;
 
-        let content = null;
+        if (file === 'admin-tuition.html') {
+            content = document.querySelector('.page');
+        } else {
+            const selectors = [
+                '.student-tuition-page',
+                '.page > .content',
+                '.profile-page > .container',
+                '.grades-page > .container',
+                '.curriculum-page > .container',
+                '.conduct-page > .container',
+                '.page-content',
+                'main .content'
+            ];
 
-        for (const selector of contentSelectors) {
-            content = document.querySelector(selector);
-
-            if (content) {
-                break;
+            for (const selector of selectors) {
+                content = document.querySelector(selector);
+                if (content) break;
             }
         }
 
@@ -142,7 +136,7 @@
         }
 
         const oldHeader = document.querySelector(
-        '.page > .topbar, .profile-page > .topbar, .grades-page > .topbar, .curriculum-page > .topbar'
+            '.student-tuition-page > .topbar, .page > .topbar, .profile-page > .topbar, .grades-page > .topbar, .curriculum-page > .topbar'
         );
 
         const oldLogoutButton = document.getElementById('logoutButton');
@@ -158,38 +152,26 @@
         const sidebar = document.createElement('aside');
         sidebar.className = 'ntu-sidebar';
         sidebar.id = 'ntuSidebar';
-        sidebar.setAttribute('aria-label', 'Thanh điều hướng');
 
         sidebar.innerHTML = `
             <a class="ntu-brand" href="/dashboard.html">
                 <span class="ntu-brand-mark">NTU</span>
                 <span class="ntu-brand-copy">
                     <strong>ĐẠI HỌC NGUYỄN TRÃI</strong>
-                    <small>HỆ THỐNG QUẢN LÝ ĐÀO TẠO</small>
+                    <span>HỆ THỐNG QUẢN LÝ ĐÀO TẠO</span>
                 </span>
             </a>
-
             <div class="ntu-nav-label">${config.label}</div>
-
-            <nav class="ntu-nav" aria-label="Điều hướng chính"></nav>
-
+            <nav class="ntu-nav"></nav>
             <div class="ntu-sidebar-footer"></div>
         `;
 
         const nav = sidebar.querySelector('.ntu-nav');
         const usedUrls = new Set();
-        const usedLabels = new Set();
 
-        links.forEach(([page, url, icon, label]) => {
-            const normalizedUrl = url.toLowerCase();
-            const normalizedLabel = label.trim().toLowerCase();
-
-            if (usedUrls.has(normalizedUrl) || usedLabels.has(normalizedLabel)) {
-                return;
-            }
-
-            usedUrls.add(normalizedUrl);
-            usedLabels.add(normalizedLabel);
+        config.pages.forEach(([page, url, icon, label]) => {
+            if (usedUrls.has(url)) return;
+            usedUrls.add(url);
 
             const link = document.createElement('a');
             link.href = url;
@@ -202,7 +184,6 @@
 
             const iconNode = document.createElement('span');
             iconNode.className = 'ntu-nav-icon';
-            iconNode.setAttribute('aria-hidden', 'true');
             iconNode.textContent = icon;
 
             const labelNode = document.createElement('span');
@@ -216,31 +197,25 @@
         const footer = sidebar.querySelector('.ntu-sidebar-footer');
 
         function logout() {
-            if (!confirm('Bạn có chắc chắn muốn đăng xuất không?')) {
-                return;
-            }
+            if (!confirm('Bạn có chắc chắn muốn đăng xuất không?')) return;
 
             localStorage.removeItem('token');
             localStorage.removeItem('user');
-
             window.location.replace('/login.html');
         }
 
         if (oldLogoutButton) {
-            oldLogoutButton.id = 'logoutButton';
             oldLogoutButton.classList.add('ntu-logout');
             oldLogoutButton.addEventListener('click', logout);
             footer.appendChild(oldLogoutButton);
         } else {
-            const logoutButton = document.createElement('button');
-
-            logoutButton.type = 'button';
-            logoutButton.id = 'logoutButton';
-            logoutButton.className = 'ntu-logout';
-            logoutButton.innerHTML = '<span aria-hidden="true">⇥</span> Đăng xuất';
-            logoutButton.addEventListener('click', logout);
-
-            footer.appendChild(logoutButton);
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.id = 'logoutButton';
+            button.className = 'ntu-logout';
+            button.textContent = '⇥ Đăng xuất';
+            button.addEventListener('click', logout);
+            footer.appendChild(button);
         }
 
         const main = document.createElement('main');
@@ -271,7 +246,7 @@
 
         const avatar = document.createElement('span');
         avatar.className = 'ntu-topbar-avatar';
-        avatar.textContent = displayName.trim().charAt(0).toUpperCase();
+        avatar.textContent = String(displayName).trim().charAt(0).toUpperCase();
 
         const details = document.createElement('div');
         details.className = 'ntu-topbar-user-details';
@@ -280,33 +255,27 @@
         name.className = 'ntu-topbar-user-name';
         name.textContent = displayName;
 
-        const role = document.createElement('small');
+        const role = document.createElement('span');
         role.className = 'ntu-topbar-user-role';
         role.textContent = config.name;
 
         details.append(name, role);
         user.append(avatar, details);
         topbar.append(left, user);
-
         main.appendChild(topbar);
 
         const pageContent = document.createElement('div');
         pageContent.className = 'ntu-page-content';
         pageContent.appendChild(content);
-
         main.appendChild(pageContent);
 
         const backdrop = document.createElement('div');
         backdrop.className = 'ntu-backdrop';
-        backdrop.setAttribute('aria-hidden', 'true');
 
         shell.append(sidebar, main, backdrop);
-
         document.body.insertBefore(shell, document.body.firstChild);
 
-        if (oldHeader) {
-            oldHeader.remove();
-        }
+        if (oldHeader) oldHeader.remove();
 
         function closeMenu() {
             shell.classList.remove('ntu-menu-open');
@@ -321,31 +290,23 @@
         }
 
         toggle.addEventListener('click', function () {
-            if (shell.classList.contains('ntu-menu-open')) {
-                closeMenu();
-            } else {
-                openMenu();
-            }
+            shell.classList.contains('ntu-menu-open')
+                ? closeMenu()
+                : openMenu();
         });
 
         backdrop.addEventListener('click', closeMenu);
 
         nav.addEventListener('click', function (event) {
-            if (event.target.closest('a')) {
-                closeMenu();
-            }
+            if (event.target.closest('a')) closeMenu();
         });
 
         document.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape') {
-                closeMenu();
-            }
+            if (event.key === 'Escape') closeMenu();
         });
 
         window.addEventListener('resize', function () {
-            if (window.innerWidth > 900) {
-                closeMenu();
-            }
+            if (window.innerWidth > 900) closeMenu();
         });
     }
 

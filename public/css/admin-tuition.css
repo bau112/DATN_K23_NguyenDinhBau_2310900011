@@ -1,0 +1,660 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap');
+
+.admin-tuition-page {
+    width: 100%;
+    min-width: 0;
+    padding: 28px;
+    color: #263445;
+    font-family: 'Be Vietnam Pro', sans-serif;
+}
+
+.admin-tuition-page *,
+.admin-tuition-page *::before,
+.admin-tuition-page *::after {
+    box-sizing: border-box;
+}
+
+.admin-tuition-page .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 24px;
+}
+
+.admin-tuition-page .page-header h1 {
+    margin: 0 0 8px;
+    color: #172638;
+    font-size: 25px;
+    font-weight: 800;
+}
+
+.admin-tuition-page .page-description {
+    margin: 0;
+    color: #7b8794;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.admin-tuition-page button,
+.admin-tuition-page input,
+.admin-tuition-page select,
+.admin-tuition-page textarea {
+    font: inherit;
+}
+
+.admin-tuition-page button {
+    cursor: pointer;
+    transition: background .2s ease, border-color .2s ease, transform .2s ease;
+}
+
+.admin-tuition-page button:disabled {
+    cursor: not-allowed;
+    opacity: .55;
+}
+
+.admin-tuition-page .btn-primary,
+.admin-tuition-page .primary-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 8px;
+    background: #315f91;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.admin-tuition-page .btn-primary:hover,
+.admin-tuition-page .primary-button:hover {
+    background: #244b75;
+}
+
+.admin-tuition-page .message {
+    display: none;
+    margin-bottom: 18px;
+    padding: 13px 16px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.admin-tuition-page .message.info {
+    display: block;
+    color: #315f91;
+    background: #eaf1f9;
+    border-color: #d7e5f4;
+}
+
+.admin-tuition-page .message.success {
+    display: block;
+    color: #176b42;
+    background: #e8f6ee;
+    border-color: #ccebd8;
+}
+
+.admin-tuition-page .message.error {
+    display: block;
+    color: #a52e35;
+    background: #fdecee;
+    border-color: #f5d0d3;
+}
+
+.admin-tuition-page .statistics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.admin-tuition-page .stat-card {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    min-width: 0;
+    min-height: 112px;
+    padding: 20px;
+    border: 1px solid #e9edf2;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 3px 12px rgba(23, 38, 56, .035);
+}
+
+.admin-tuition-page .stat-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 46px;
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    font-size: 21px;
+    font-weight: 700;
+}
+
+.admin-tuition-page .total-icon {
+    color: #315f91;
+    background: #eaf1f9;
+}
+
+.admin-tuition-page .present-icon {
+    color: #218653;
+    background: #e8f6ee;
+}
+
+.admin-tuition-page .late-icon {
+    color: #b7791f;
+    background: #fff5df;
+}
+
+.admin-tuition-page .stat-card p {
+    margin: 0 0 7px;
+    color: #7b8794;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.admin-tuition-page .stat-card h2 {
+    margin: 0;
+    color: #172638;
+    font-size: 19px;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+}
+
+.admin-tuition-page .filter-card,
+.admin-tuition-page .table-card {
+    margin-bottom: 22px;
+    padding: 22px;
+    border: 1px solid #e9edf2;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 3px 12px rgba(23, 38, 56, .035);
+}
+
+.admin-tuition-page .section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.admin-tuition-page .section-heading h2 {
+    margin: 0 0 6px;
+    color: #172638;
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.admin-tuition-page .section-heading p {
+    margin: 0;
+    color: #84909d;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.admin-tuition-page .rate-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.2fr auto;
+    align-items: end;
+    gap: 16px;
+}
+
+.admin-tuition-page .filter-grid {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr 1fr;
+    gap: 16px;
+}
+
+.admin-tuition-page .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    margin-bottom: 15px;
+}
+
+.admin-tuition-page .rate-grid .form-group {
+    margin-bottom: 0;
+}
+
+.admin-tuition-page .form-group label {
+    color: #34465a;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.admin-tuition-page .form-group label span {
+    color: #d0444c;
+}
+
+.admin-tuition-page .form-group input,
+.admin-tuition-page .form-group select,
+.admin-tuition-page .form-group textarea {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 10px 12px;
+    outline: none;
+    border: 1px solid #dfe5ec;
+    border-radius: 7px;
+    background: #fff;
+    color: #263445;
+    font-size: 11px;
+    transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.admin-tuition-page .form-group textarea {
+    min-height: 82px;
+    resize: vertical;
+}
+
+.admin-tuition-page .form-group input::placeholder,
+.admin-tuition-page .form-group textarea::placeholder {
+    color: #aab3bd;
+}
+
+.admin-tuition-page .form-group input:focus,
+.admin-tuition-page .form-group select:focus,
+.admin-tuition-page .form-group textarea:focus {
+    border-color: #5684b5;
+    box-shadow: 0 0 0 3px rgba(49, 95, 145, .1);
+}
+
+.admin-tuition-page .rate-submit .primary-button {
+    width: 100%;
+    min-height: 42px;
+    white-space: nowrap;
+}
+
+.admin-tuition-page .tuition-filters {
+    margin-bottom: 14px;
+}
+
+.admin-tuition-page .filter-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 24px;
+}
+
+.admin-tuition-page .filter-actions .primary-button {
+    min-width: 115px;
+}
+
+.admin-tuition-page .tuition-list-heading {
+    padding-top: 20px;
+    border-top: 1px solid #edf0f3;
+}
+
+.admin-tuition-page .table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #e8edf2;
+    border-radius: 9px;
+}
+
+.admin-tuition-page table {
+    width: 100%;
+    min-width: 1050px;
+    border-collapse: collapse;
+    background: #fff;
+}
+
+.admin-tuition-page th,
+.admin-tuition-page td {
+    padding: 13px 12px;
+    border-bottom: 1px solid #edf0f3;
+    text-align: left;
+    vertical-align: middle;
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+.admin-tuition-page th {
+    background: #f6f8fa;
+    color: #667587;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.admin-tuition-page td {
+    color: #34465a;
+}
+
+.admin-tuition-page tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.admin-tuition-page tbody tr:hover {
+    background: #f9fbfd;
+}
+
+.admin-tuition-page .empty-cell {
+    padding: 30px 15px;
+    color: #8995a2;
+    text-align: center;
+}
+
+.admin-tuition-page .table-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 18px;
+}
+
+.admin-tuition-page .table-footer > span {
+    color: #7b8794;
+    font-size: 11px;
+}
+
+.admin-tuition-page .pagination-controls {
+    display: flex;
+    gap: 8px;
+}
+
+.admin-tuition-page .pagination-controls button {
+    min-height: 34px;
+    padding: 0 13px;
+    border: 1px solid #dfe5ec;
+    border-radius: 7px;
+    background: #fff;
+    color: #526174;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.admin-tuition-page .pagination-controls button:hover:not(:disabled) {
+    border-color: #315f91;
+    color: #315f91;
+    background: #f4f8fc;
+}
+
+.admin-tuition-page .tuition-modal[hidden] {
+    display: none !important;
+}
+
+.admin-tuition-page .tuition-modal:not([hidden]) {
+    position: fixed;
+    z-index: 1000;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 22px;
+}
+
+.admin-tuition-page .modal-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 29, 44, .58);
+    backdrop-filter: blur(2px);
+}
+
+.admin-tuition-page .tuition-modal-content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    width: min(760px, 100%);
+    max-height: min(88vh, 850px);
+    overflow: hidden;
+    border-radius: 13px;
+    background: #fff;
+    box-shadow: 0 20px 65px rgba(0, 0, 0, .2);
+}
+
+.admin-tuition-page .generate-modal-content {
+    width: min(520px, 100%);
+}
+
+.admin-tuition-page .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 24px;
+    border-bottom: 1px solid #edf0f3;
+}
+
+.admin-tuition-page .modal-header h2 {
+    margin: 0 0 6px;
+    color: #172638;
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.admin-tuition-page .modal-header p {
+    margin: 0;
+    color: #84909d;
+    font-size: 11px;
+}
+
+.admin-tuition-page .modal-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 8px;
+    background: #f1f4f7;
+    color: #647386;
+    font-size: 23px;
+    line-height: 1;
+}
+
+.admin-tuition-page .modal-close:hover {
+    background: #e8edf2;
+    color: #172638;
+}
+
+.admin-tuition-page .modal-body {
+    padding: 22px 24px;
+    overflow-y: auto;
+}
+
+.admin-tuition-page .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding-top: 14px;
+}
+
+.admin-tuition-page .payment-form {
+    margin-top: 24px;
+    padding-top: 22px;
+    border-top: 1px solid #e9edf2;
+}
+
+.admin-tuition-page .payment-form .section-heading {
+    margin-bottom: 16px;
+}
+
+.admin-tuition-page .payment-form .form-group {
+    margin-bottom: 14px;
+}
+
+.admin-tuition-page .generate-result {
+    display: none;
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 8px;
+    background: #f3f6f9;
+    color: #526174;
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+.admin-tuition-page .generate-result:not(:empty) {
+    display: block;
+}
+
+.admin-tuition-page .form-group small {
+    color: #84909d;
+    font-size: 10px;
+    line-height: 1.6;
+}
+
+.admin-tuition-page .detail-section {
+    margin-bottom: 20px;
+}
+
+.admin-tuition-page .detail-section h3 {
+    margin: 0 0 14px;
+    color: #172638;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.admin-tuition-page .detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.admin-tuition-page .detail-grid > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid #e8edf2;
+    border-radius: 8px;
+    background: #f7f9fb;
+}
+
+.admin-tuition-page .detail-grid span {
+    color: #7b8794;
+    font-size: 11px;
+}
+
+.admin-tuition-page .detail-grid strong {
+    color: #263445;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.admin-tuition-page .detail-section .table-wrapper {
+    border: 1px solid #e8edf2;
+    border-radius: 8px;
+}
+
+.admin-tuition-page .detail-section table {
+    width: 100%;
+    min-width: 560px;
+    border-collapse: collapse;
+}
+
+.admin-tuition-page .detail-section th,
+.admin-tuition-page .detail-section td {
+    padding: 11px;
+    border-bottom: 1px solid #edf0f3;
+    text-align: left;
+    font-size: 11px;
+}
+
+.admin-tuition-page .detail-section th {
+    color: #667587;
+    background: #f6f8fa;
+}
+
+.admin-tuition-page .detail-section td {
+    color: #34465a;
+}
+
+.admin-tuition-page .detail-error {
+    padding: 14px;
+    border-radius: 8px;
+    background: #fdecee;
+    color: #a52e35;
+    font-size: 12px;
+}
+
+@media (max-width: 1100px) {
+    .admin-tuition-page .statistics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .admin-tuition-page .rate-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 760px) {
+    .admin-tuition-page {
+        padding: 18px;
+    }
+
+    .admin-tuition-page .page-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .admin-tuition-page .page-header .btn-primary {
+        width: 100%;
+    }
+
+    .admin-tuition-page .filter-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+
+    .admin-tuition-page .filter-card,
+    .admin-tuition-page .table-card {
+        padding: 16px;
+    }
+}
+
+@media (max-width: 600px) {
+    .admin-tuition-page {
+        padding: 14px;
+    }
+
+    .admin-tuition-page .statistics {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .admin-tuition-page .stat-card {
+        min-height: 88px;
+        padding: 15px;
+    }
+
+    .admin-tuition-page .stat-card h2 {
+        font-size: 17px;
+    }
+
+    .admin-tuition-page .rate-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-tuition-page .table-footer {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .admin-tuition-page .tuition-modal:not([hidden]) {
+        padding: 10px;
+    }
+
+    .admin-tuition-page .tuition-modal-content {
+        max-height: 94vh;
+    }
+
+    .admin-tuition-page .modal-header,
+    .admin-tuition-page .modal-body {
+        padding: 16px;
+    }
+
+    .admin-tuition-page .detail-grid {
+        grid-template-columns: 1fr;
+    }
+}

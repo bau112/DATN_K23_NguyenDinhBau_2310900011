@@ -1,0 +1,347 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý học phí | NTU</title>
+    <link rel="icon" type="image/webp" href="/images/logo.webp">
+    <link rel="stylesheet" href="/css/common.css">
+    <link rel="stylesheet" href="/css/admin-tuition.css">
+</head>
+<body>
+    <div class="page">
+        <main class="content admin-tuition-page">
+
+            <div class="page-header">
+                <div>
+                    <h1>Quản lý học phí</h1>
+                    <p class="page-description">
+                        Thiết lập đơn giá tín chỉ, tạo học phí và quản lý thanh toán sinh viên
+                    </p>
+                </div>
+
+                <button
+                    type="button"
+                    id="generateTuitionButton"
+                    class="btn-primary"
+                    onclick="document.getElementById('generateTuitionModal').hidden = false;">
+                    Tạo học phí
+                </button>
+            </div>
+
+            <div id="tuitionMessage" class="message"></div>
+
+            <section class="statistics">
+                <div class="stat-card">
+                    <div class="stat-icon total-icon">▤</div>
+                    <div>
+                        <p>Tổng số học phí</p>
+                        <h2 id="totalTuitionCount">0</h2>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon total-icon">₫</div>
+                    <div>
+                        <p>Tổng phải thu</p>
+                        <h2 id="totalTuitionAmount">0 ₫</h2>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon present-icon">✓</div>
+                    <div>
+                        <p>Đã thu</p>
+                        <h2 id="totalPaidAmount">0 ₫</h2>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon late-icon">◷</div>
+                    <div>
+                        <p>Còn phải thu</p>
+                        <h2 id="totalRemainingAmount">0 ₫</h2>
+                    </div>
+                </div>
+            </section>
+
+            <section class="filter-card">
+                <div class="section-heading">
+                    <div>
+                        <h2>Cấu hình đơn giá tín chỉ</h2>
+                        <p>Thiết lập mức học phí cho mỗi tín chỉ theo từng học kỳ</p>
+                    </div>
+                </div>
+
+                <form id="tuitionRateForm">
+                    <div class="rate-grid">
+                        <div class="form-group">
+                            <label for="rateSemester">Học kỳ <span>*</span></label>
+                            <select id="rateSemester" required>
+                                <option value="">Chọn học kỳ</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="unitPrice">Đơn giá mỗi tín chỉ (VNĐ) <span>*</span></label>
+                            <input
+                                type="number"
+                                id="unitPrice"
+                                min="1"
+                                step="1"
+                                placeholder="Ví dụ: 500000"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="rateNote">Ghi chú</label>
+                            <input
+                                type="text"
+                                id="rateNote"
+                                placeholder="Ghi chú cấu hình đơn giá"
+                            >
+                        </div>
+
+                        <div class="form-group rate-submit">
+                            <label>&nbsp;</label>
+                            <button type="submit" class="primary-button">
+                                Lưu đơn giá
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </section>
+
+            <section class="table-card">
+                <div class="section-heading">
+                    <div>
+                        <h2>Danh sách học phí</h2>
+                        <p>Tra cứu và quản lý các khoản học phí của sinh viên</p>
+                    </div>
+                </div>
+
+                <div class="filter-grid tuition-filters">
+                    <div class="form-group">
+                        <label for="tuitionSearch">Tìm kiếm sinh viên</label>
+                        <input
+                            type="search"
+                            id="tuitionSearch"
+                            placeholder="Mã hoặc tên sinh viên..."
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="filterSemester">Học kỳ</label>
+                        <select id="filterSemester">
+                            <option value="">Tất cả học kỳ</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="filterStatus">Trạng thái thanh toán</label>
+                        <select id="filterStatus">
+                            <option value="">Tất cả trạng thái</option>
+                            <option value="Unpaid">Chưa thanh toán</option>
+                            <option value="PartiallyPaid">Thanh toán một phần</option>
+                            <option value="Paid">Đã thanh toán</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="filter-actions">
+                    <button type="button" id="searchTuitionButton" class="primary-button">
+                        Tìm kiếm
+                    </button>
+                </div>
+
+                <div class="section-heading tuition-list-heading">
+                    <div>
+                        <h2>Bảng dữ liệu học phí</h2>
+                        <p>Thông tin học phí và tình trạng thanh toán của sinh viên</p>
+                    </div>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>STT</th>
+                                <th>Mã học phí</th>
+                                <th>Mã sinh viên</th>
+                                <th>Họ và tên</th>
+                                <th>Học kỳ</th>
+                                <th>Số tín chỉ</th>
+                                <th>Tổng học phí</th>
+                                <th>Đã đóng</th>
+                                <th>Còn nợ</th>
+                                <th>Trạng thái</th>
+                                <th>Thao tác</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="tuitionTableBody">
+                            <tr>
+                                <td colspan="11" class="empty-cell">
+                                    Đang tải dữ liệu...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="table-footer">
+                    <span id="paginationInfo">Trang 1</span>
+
+                    <div class="pagination-controls">
+                        <button type="button" id="previousPageButton">
+                            Trang trước
+                        </button>
+
+                        <button type="button" id="nextPageButton">
+                            Trang sau
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <div id="tuitionDetailModal" class="tuition-modal" hidden>
+                <div class="modal-overlay" id="tuitionModalOverlay"></div>
+
+                <div class="tuition-modal-content">
+                    <div class="modal-header">
+                        <div>
+                            <h2>Chi tiết học phí</h2>
+                            <p>Thông tin khoản thu và lịch sử thanh toán</p>
+                        </div>
+
+                        <button
+                            type="button"
+                            id="closeTuitionModal"
+                            class="modal-close"
+                            aria-label="Đóng"
+                        >×</button>
+                    </div>
+
+                    <div class="modal-body">
+                        <div id="tuitionDetailContent"></div>
+
+                        <form id="paymentForm" class="payment-form">
+                            <div class="section-heading">
+                                <div>
+                                    <h2>Ghi nhận thanh toán</h2>
+                                    <p>Nhập thông tin khoản tiền sinh viên đã thanh toán</p>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="paymentAmount">
+                                    Số tiền thanh toán (VNĐ) <span>*</span>
+                                </label>
+                                <input
+                                    type="number"
+                                    id="paymentAmount"
+                                    min="1"
+                                    placeholder="Nhập số tiền"
+                                    required
+                                >
+                            </div>
+
+                            <div class="form-group">
+                                <label for="paymentMethod">
+                                    Phương thức thanh toán <span>*</span>
+                                </label>
+                                <select id="paymentMethod" required>
+                                    <option value="Cash">Tiền mặt</option>
+                                    <option value="BankTransfer">Chuyển khoản</option>
+                                    <option value="Other">Khác</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="paymentReference">Mã giao dịch</label>
+                                <input
+                                    type="text"
+                                    id="paymentReference"
+                                    placeholder="Nhập mã giao dịch nếu có"
+                                >
+                            </div>
+
+                            <div class="form-group">
+                                <label for="paymentNote">Ghi chú</label>
+                                <textarea
+                                    id="paymentNote"
+                                    rows="3"
+                                    placeholder="Nội dung ghi chú"
+                                ></textarea>
+                            </div>
+
+                            <div class="modal-footer">
+                                <button type="submit" class="primary-button">
+                                    Xác nhận thanh toán
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div id="generateTuitionModal" class="tuition-modal" hidden>
+                <div class="modal-overlay" id="generateModalOverlay"></div>
+
+                <div class="tuition-modal-content generate-modal-content">
+                    <div class="modal-header">
+                        <div>
+                            <h2>Tạo học phí</h2>
+                            <p>Tạo khoản học phí theo học kỳ và sinh viên</p>
+                        </div>
+
+                        <button
+                            type="button"
+                            id="closeGenerateModal"
+                            class="modal-close"
+                            aria-label="Đóng"
+                        >×</button>
+                    </div>
+
+                    <form id="generateTuitionForm">
+                        <div class="modal-body">
+                            <div class="form-group">
+                                <label for="generateSemester">
+                                    Học kỳ <span>*</span>
+                                </label>
+                                <select id="generateSemester" required>
+                                    <option value="">Chọn học kỳ</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="generateStudentId">Sinh viên</label>
+                                <select id="generateStudentId">
+                                    <option value="">Tất cả sinh viên</option>
+                                </select>
+                                <small>
+                                    Để trống nếu muốn tạo học phí cho tất cả sinh viên đủ điều kiện.
+                                </small>
+                            </div>
+
+                            <div id="generateTuitionResult" class="generate-result"></div>
+                        </div>
+
+                        <div class="modal-footer">
+                            <button type="submit" class="primary-button">
+                                Xác nhận tạo học phí
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script src="/js/portal-shell.js"></script>
+    <script src="/js/admin-tuition.js"></script>
+</body>
+</html>

@@ -1,0 +1,148 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Học phí | NTU</title>
+
+    <link rel="stylesheet" href="/css/common.css">
+    <link rel="stylesheet" href="/css/tuition.css">
+</head>
+<body>
+
+    <main class="student-tuition-page">
+
+        <div class="container">
+
+            <div class="breadcrumb">
+                <a href="/dashboard.html">Trang chủ</a>
+                <span>/</span>
+                <span>Học phí</span>
+            </div>
+
+            <section class="page-heading">
+                <div>
+                    <span class="eyebrow">QUẢN LÝ TÀI CHÍNH SINH VIÊN</span>
+                    <h1>Thông tin học phí</h1>
+                    <p>Theo dõi học phí, tình trạng thanh toán và lịch sử đóng học phí.</p>
+                </div>
+            </section>
+
+            <section class="student-tuition-summary">
+
+                <article class="student-tuition-card total-card">
+                    <div class="tuition-card-top">
+                        <span class="tuition-card-label">Tổng học phí</span>
+                        <span class="tuition-card-icon">₫</span>
+                    </div>
+                    <strong id="studentTotalTuition">0 ₫</strong>
+                    <span class="tuition-card-description">
+                        Tổng số tiền phải thanh toán
+                    </span>
+                </article>
+
+                <article class="student-tuition-card paid-card">
+                    <div class="tuition-card-top">
+                        <span class="tuition-card-label">Đã thanh toán</span>
+                        <span class="tuition-card-icon">✓</span>
+                    </div>
+                    <strong id="studentPaidTuition">0 ₫</strong>
+                    <span class="tuition-card-description">
+                        Tổng số tiền đã đóng
+                    </span>
+                </article>
+
+                <article class="student-tuition-card remaining-card">
+                    <div class="tuition-card-top">
+                        <span class="tuition-card-label">Còn phải đóng</span>
+                        <span class="tuition-card-icon">!</span>
+                    </div>
+                    <strong id="studentRemainingTuition">0 ₫</strong>
+                    <span class="tuition-card-description">
+                        Số tiền học phí còn nợ
+                    </span>
+                </article>
+
+            </section>
+
+            <section class="student-tuition-panel">
+
+                <div class="section-heading">
+                    <div>
+                        <span class="section-number">01</span>
+                        <h3>Học phí theo học kỳ</h3>
+                    </div>
+                </div>
+
+                <p class="tuition-section-description">
+                    Danh sách các khoản học phí được nhà trường ghi nhận.
+                </p>
+
+                <div id="studentTuitionMessage" class="tuition-message"></div>
+
+                <div class="student-tuition-table-wrapper">
+                    <table class="student-tuition-table">
+                        <thead>
+                            <tr>
+                                <th>STT</th>
+                                <th>Mã học phí</th>
+                                <th>Học kỳ</th>
+                                <th>Năm học</th>
+                                <th>Số tín chỉ</th>
+                                <th>Tổng học phí</th>
+                                <th>Đã đóng</th>
+                                <th>Còn nợ</th>
+                                <th>Trạng thái</th>
+                                <th>Chi tiết</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="studentTuitionTableBody">
+                            <tr>
+                                <td colspan="10" class="tuition-loading">
+                                    Đang tải dữ liệu...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </section>
+
+            <section class="student-tuition-panel">
+
+                <div class="section-heading">
+                    <div>
+                        <span class="section-number">02</span>
+                        <h3>Chi tiết học phí</h3>
+                    </div>
+                </div>
+
+                <p class="tuition-section-description">
+                    Thông tin các học phần được tính vào học phí và lịch sử thanh toán.
+                </p>
+
+                <div id="studentTuitionDetail">
+                    <div class="tuition-empty-state">
+                        <div class="empty-icon">₫</div>
+                        <strong>Chưa chọn học kỳ</strong>
+                        <p>Chọn một học kỳ ở bảng phía trên để xem chi tiết học phí.</p>
+                    </div>
+                </div>
+
+            </section>
+
+            <footer class="page-footer">
+                © 2026 - Hệ thống quản lý điểm sinh viên
+            </footer>
+
+        </div>
+
+    </main>
+
+    <script src="/js/portal-shell.js"></script>
+    <script src="/js/tuition.js"></script>
+
+</body>
+</html>
