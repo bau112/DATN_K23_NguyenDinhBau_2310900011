@@ -5,6 +5,7 @@
     const API_URL = '/api/attendance';
     const PAGE_LIMIT = 10;
     const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+    const AUTO_SCAN_INTERVAL = 2500;
 
     let currentPage = 1;
     let totalPages = 1;
@@ -15,6 +16,9 @@
     let faceCameraStream = null;
     let faceCameraStarting = false;
     let faceRecognizing = false;
+    let faceAutoScanning = false;
+    let faceScanTimer = null;
+    let faceScanCount = 0;
 
     const $ = id => document.getElementById(id);
 
@@ -219,12 +223,12 @@
     }
 
     function getLocalDateValue() {
-        const now = new Date();
-        const offset = now.getTimezoneOffset();
-
-        return new Date(now.getTime() - offset * 60000)
-            .toISOString()
-            .slice(0, 10);
+        return new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Ho_Chi_Minh',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit'
+        }).format(new Date());
     }
 
     function toDateTimeLocal(value) {
@@ -268,7 +272,8 @@
             Present: 'Có mặt',
             Absent: 'Vắng mặt',
             Late: 'Đi muộn',
-            Excused: 'Có phép'
+            Excused: 'Có phép',
+            Partial: 'Chưa đủ dữ liệu'
         };
 
         return labels[status] || status || '—';
@@ -298,6 +303,7 @@
             Absent: 'danger',
             Late: 'warning',
             Excused: 'info',
+            Partial: 'warning',
             Recognized: 'success',
             NotRecognized: 'danger',
             Pending: 'warning'
@@ -812,6 +818,13 @@
     }
 
     function stopFaceAttendanceCamera() {
+        faceAutoScanning = false;
+
+        if (faceScanTimer) {
+            clearTimeout(faceScanTimer);
+            faceScanTimer = null;
+        }
+
         if (faceCameraStream) {
             faceCameraStream.getTracks().forEach(track => {
                 track.stop();
@@ -827,6 +840,12 @@
 
         if (elements.captureFaceAttendanceButton) {
             elements.captureFaceAttendanceButton.disabled = true;
+            elements.captureFaceAttendanceButton.textContent =
+                'Chụp và nhận diện';
+        }
+
+        if (elements.startFaceAttendanceCameraButton) {
+            elements.startFaceAttendanceCameraButton.disabled = false;
         }
     }
 
@@ -921,7 +940,7 @@
     }
 
     async function startFaceAttendanceCamera() {
-        if (faceCameraStarting) return;
+        if (faceCameraStarting || faceAutoScanning) return;
 
         if (!navigator.mediaDevices?.getUserMedia) {
             showFaceMessage(
@@ -933,7 +952,6 @@
 
         try {
             validateFaceAttendanceForm();
-
         } catch (error) {
             showFaceMessage(error.message, 'error');
             return;
@@ -956,7 +974,6 @@
         try {
             hideFaceMessage();
             resetFaceAttendanceResult();
-
             stopFaceAttendanceCamera();
 
             elements.faceAttendanceCameraPanel.classList.remove('hidden');
@@ -990,32 +1007,32 @@
             video.muted = true;
             video.autoplay = true;
             video.playsInline = true;
-
-            video.setAttribute('autoplay', '');
-            video.setAttribute('muted', '');
-            video.setAttribute('playsinline', '');
-
             video.srcObject = faceCameraStream;
 
             await video.play();
 
             const frame = await waitForVideoFrame(video);
 
-            elements.captureFaceAttendanceButton.disabled = false;
+            faceScanCount = 0;
+            faceAutoScanning = true;
+
+            elements.captureFaceAttendanceButton.disabled = true;
+            elements.captureFaceAttendanceButton.textContent =
+                'Đang quét tự động...';
 
             if (elements.faceAttendanceCameraMessage) {
                 elements.faceAttendanceCameraMessage.textContent =
-                    `Webcam đang hoạt động (${frame.width} × ${frame.height}). Đưa khuôn mặt vào giữa khung hình.`;
+                    `Camera ${frame.width} × ${frame.height} | Đang tự động quét khuôn mặt`;
 
                 elements.faceAttendanceCameraMessage.classList.remove('hidden');
             }
 
             showFaceMessage(
-                'Webcam đã sẵn sàng. Có thể bắt đầu nhận diện sinh viên.',
+                'Camera đã bật. Hệ thống đang tự động quét khuôn mặt sinh viên.',
                 'success'
             );
 
-            console.log('WEBCAM ĐIỂM DANH SẴN SÀNG:', frame);
+            runAutoFaceScan();
 
         } catch (error) {
             console.error('Lỗi mở webcam điểm danh:', error);
@@ -1035,8 +1052,7 @@
             } else if (error.name === 'NotFoundError') {
                 message = 'Không tìm thấy webcam trên thiết bị.';
             } else if (error.name === 'NotReadableError') {
-                message =
-                    'Webcam đang được sử dụng bởi ứng dụng khác.';
+                message = 'Webcam đang được sử dụng bởi ứng dụng khác.';
             } else {
                 message = error.message || message;
             }
@@ -1053,7 +1069,7 @@
     }
 
     async function captureAndRecognizeFace() {
-        if (faceRecognizing) return;
+        if (faceRecognizing || !faceAutoScanning) return;
 
         const video = elements.faceAttendanceVideo;
         const canvas = elements.faceAttendanceCanvas;
@@ -1063,10 +1079,10 @@
                 'Vui lòng mở webcam trước khi nhận diện.',
                 'error'
             );
+
+            stopFaceAttendanceCamera();
             return;
         }
-
-        let videoBlob;
 
         try {
             const formValues = validateFaceAttendanceForm();
@@ -1100,7 +1116,7 @@
                 frame.height
             );
 
-            videoBlob = await new Promise((resolve, reject) => {
+            const videoBlob = await new Promise((resolve, reject) => {
                 canvas.toBlob(
                     blob => {
                         if (!blob || blob.size === 0) {
@@ -1113,7 +1129,7 @@
                         resolve(blob);
                     },
                     'image/jpeg',
-                    0.92
+                    0.85
                 );
             });
 
@@ -1122,17 +1138,15 @@
             }
 
             faceRecognizing = true;
+            faceScanCount++;
 
-            if (elements.captureFaceAttendanceButton) {
-                elements.captureFaceAttendanceButton.disabled = true;
-                elements.captureFaceAttendanceButton.textContent =
-                    'Đang nhận diện...';
+            if (elements.faceAttendanceCameraMessage) {
+                elements.faceAttendanceCameraMessage.textContent =
+                    `Camera đang hoạt động | Lần quét: ${faceScanCount}`;
             }
 
-            resetFaceAttendanceResult();
-
             showFaceMessage(
-                'Đang gửi ảnh đến hệ thống YuNet và SFace để nhận diện...',
+                `Đang quét khuôn mặt lần ${faceScanCount}...`,
                 'info'
             );
 
@@ -1170,22 +1184,21 @@
             const result = await readResponse(response);
 
             if (response.status === 401) {
+                stopFaceAttendanceCamera();
                 handleUnauthorized();
                 return;
             }
 
             if (response.status === 403) {
+                stopFaceAttendanceCamera();
+
                 throw new Error(
                     result.message ||
-                    'Bạn không được phân công giảng dạy học phần này.'
+                    'Không thể điểm danh ngoài khung giờ quy định hoặc bạn không được phân công học phần này.'
                 );
             }
 
-            if (
-                response.status === 409 &&
-                result.recognized &&
-                result.duplicate
-            ) {
+            if (response.status === 409 && result.recognized) {
                 showFaceAttendanceResult(
                     result.data || {},
                     'Đã điểm danh trước đó'
@@ -1221,29 +1234,37 @@
                             ? (Number(similarity) * 100).toFixed(2) + '%'
                             : 'Không xác định'
                     }.`,
-                    'error'
+                    'warning'
                 );
 
                 return;
             }
+
+            const student = result.data?.student || {};
 
             showFaceAttendanceResult(
                 result.data || {},
                 result.duplicate
                     ? 'Đã điểm danh trước đó'
-                    : 'Có mặt'
+                    : 'Đã nhận diện'
             );
 
             if (result.duplicate) {
                 showFaceMessage(
-                    result.message,
+                    result.message ||
+                    'Sinh viên đã được điểm danh trước đó.',
                     'info'
                 );
+
                 return;
             }
 
             showFaceMessage(
-                `${result.message} Sinh viên: ${result.data.student.fullName} (${result.data.student.studentCode}). Độ tương đồng: ${(result.data.similarity * 100).toFixed(2)}%.`,
+                `${result.message || 'Nhận diện thành công.'} Sinh viên: ${student.fullName || ''} (${student.studentCode || ''}). Độ tương đồng: ${
+                    Number.isFinite(Number(result.data?.similarity))
+                        ? (Number(result.data.similarity) * 100).toFixed(2) + '%'
+                        : 'Không xác định'
+                }.`,
                 'success'
             );
 
@@ -1262,15 +1283,19 @@
 
         } finally {
             faceRecognizing = false;
-
-            if (elements.captureFaceAttendanceButton) {
-                elements.captureFaceAttendanceButton.disabled =
-                    !faceCameraStream;
-
-                elements.captureFaceAttendanceButton.textContent =
-                    'Chụp và nhận diện';
-            }
         }
+    }
+
+    async function runAutoFaceScan() {
+        if (!faceAutoScanning || !faceCameraStream) return;
+
+        await captureAndRecognizeFace();
+
+        if (!faceAutoScanning || !faceCameraStream) return;
+
+        faceScanTimer = setTimeout(() => {
+            runAutoFaceScan();
+        }, AUTO_SCAN_INTERVAL);
     }
 
     function bindFaceAttendanceEvents() {
@@ -1289,7 +1314,13 @@
                 'click',
                 event => {
                     event.preventDefault();
-                    captureAndRecognizeFace();
+
+                    if (faceAutoScanning) {
+                        showFaceMessage(
+                            'Hệ thống đang tự động quét khuôn mặt.',
+                            'info'
+                        );
+                    }
                 }
             );
         }
@@ -1330,83 +1361,118 @@
     }
 
     function bindEvents() {
-        elements.searchButton.addEventListener('click', async () => {
-            currentPage = 1;
+        if (elements.searchButton) {
+            elements.searchButton.addEventListener('click', async () => {
+                currentPage = 1;
 
-            await Promise.all([
-                loadAttendances(),
-                loadStatistics()
-            ]);
-        });
+                await Promise.all([
+                    loadAttendances(),
+                    loadStatistics()
+                ]);
+            });
+        }
 
-        elements.resetButton.addEventListener('click', async () => {
-            elements.studentFilter.value = '';
-            elements.courseFilter.value = '';
-            elements.attendanceStatusFilter.value = '';
-            elements.recognitionStatusFilter.value = '';
-            elements.sessionNumberFilter.value = '';
+        if (elements.resetButton) {
+            elements.resetButton.addEventListener('click', async () => {
+                if (elements.studentFilter) {
+                    elements.studentFilter.value = '';
+                }
 
-            currentPage = 1;
+                if (elements.courseFilter) {
+                    elements.courseFilter.value = '';
+                }
 
-            await Promise.all([
-                loadAttendances(),
-                loadStatistics()
-            ]);
-        });
+                if (elements.attendanceStatusFilter) {
+                    elements.attendanceStatusFilter.value = '';
+                }
 
-        elements.previousButton.addEventListener('click', async () => {
-            if (currentPage > 1) {
-                currentPage--;
-                await loadAttendances();
-            }
-        });
+                if (elements.recognitionStatusFilter) {
+                    elements.recognitionStatusFilter.value = '';
+                }
 
-        elements.nextButton.addEventListener('click', async () => {
-            if (currentPage < totalPages) {
-                currentPage++;
-                await loadAttendances();
-            }
-        });
+                if (elements.sessionNumberFilter) {
+                    elements.sessionNumberFilter.value = '';
+                }
 
-        elements.addAttendanceButton.addEventListener('click', () => {
-            openModal();
-        });
+                currentPage = 1;
 
-        elements.cancelButton.addEventListener('click', closeModal);
-        elements.closeModalButton.addEventListener('click', closeModal);
+                await Promise.all([
+                    loadAttendances(),
+                    loadStatistics()
+                ]);
+            });
+        }
 
-        elements.attendanceForm.addEventListener(
-            'submit',
-            saveAttendance
-        );
+        if (elements.previousButton) {
+            elements.previousButton.addEventListener('click', async () => {
+                if (currentPage > 1) {
+                    currentPage--;
+                    await loadAttendances();
+                }
+            });
+        }
 
-        elements.attendanceTableBody.addEventListener('click', event => {
-            const button = event.target.closest(
-                'button[data-action]'
+        if (elements.nextButton) {
+            elements.nextButton.addEventListener('click', async () => {
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    await loadAttendances();
+                }
+            });
+        }
+
+        if (elements.addAttendanceButton) {
+            elements.addAttendanceButton.addEventListener('click', () => {
+                openModal();
+            });
+        }
+
+        if (elements.cancelButton) {
+            elements.cancelButton.addEventListener('click', closeModal);
+        }
+
+        if (elements.closeModalButton) {
+            elements.closeModalButton.addEventListener('click', closeModal);
+        }
+
+        if (elements.attendanceForm) {
+            elements.attendanceForm.addEventListener(
+                'submit',
+                saveAttendance
             );
+        }
 
-            if (!button) return;
+        if (elements.attendanceTableBody) {
+            elements.attendanceTableBody.addEventListener('click', event => {
+                const button = event.target.closest(
+                    'button[data-action]'
+                );
 
-            const id = button.dataset.id;
+                if (!button) return;
 
-            const record = currentRecords.find(
-                item => item._id === id
-            );
+                const id = button.dataset.id;
 
-            if (button.dataset.action === 'edit' && record) {
-                openModal(record);
-            }
+                const record = currentRecords.find(
+                    item => item._id === id
+                );
 
-            if (button.dataset.action === 'delete') {
-                deleteAttendance(id);
-            }
-        });
+                if (button.dataset.action === 'edit' && record) {
+                    openModal(record);
+                }
 
-        elements.attendanceModal.addEventListener('click', event => {
-            if (event.target === elements.attendanceModal) {
-                closeModal();
-            }
-        });
+                if (button.dataset.action === 'delete') {
+                    deleteAttendance(id);
+                }
+            });
+        }
+
+        if (elements.attendanceModal) {
+            elements.attendanceModal.addEventListener('click', event => {
+                if (event.target === elements.attendanceModal) {
+                    closeModal();
+                }
+            });
+        }
 
         bindFaceAttendanceEvents();
     }
@@ -1432,6 +1498,7 @@
 
         } catch (error) {
             showMessage(error.message);
+
             console.error(
                 'Lỗi khởi tạo quản lý điểm danh:',
                 error

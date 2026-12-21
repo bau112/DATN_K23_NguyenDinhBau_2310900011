@@ -54,12 +54,20 @@ const getAttendances = async (req, res) => {
                 teacherId: req.user._id
             }).distinct('_id');
 
+            if (
+                courseOfferingId &&
+                !teacherCourses.some(
+                    id => id.toString() === courseOfferingId
+                )
+            ) {
+                return res.status(403).json({
+                    success: false,
+                    message: 'Ban khong duoc phan cong giang day hoc phan nay'
+                });
+            }
+
             filter.courseOfferingId = courseOfferingId
-                ? {
-                    $in: teacherCourses.filter(
-                        id => id.toString() === courseOfferingId
-                    )
-                }
+                ? courseOfferingId
                 : { $in: teacherCourses };
         } else if (courseOfferingId) {
             filter.courseOfferingId = courseOfferingId;
@@ -399,9 +407,26 @@ const updateAttendance = async (req, res) => {
     }
 };
 
-const deleteAttendance = async (req, res) => {
+const reviewPartialAttendance = async (req, res) => {
     try {
-        const attendance = await Attendance.findByIdAndDelete(req.params.id);
+        const { id } = req.params;
+        const { attendanceStatus } = req.body;
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Ma diem danh khong hop le'
+            });
+        }
+
+        if (!['Present', 'Absent'].includes(attendanceStatus)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Ket qua duyet chi duoc la Present hoac Absent'
+            });
+        }
+
+        const attendance = await Attendance.findById(id);
 
         if (!attendance) {
             return res.status(404).json({
@@ -409,6 +434,80 @@ const deleteAttendance = async (req, res) => {
                 message: 'Khong tim thay ban ghi diem danh'
             });
         }
+
+        if (!await checkTeacherCourse(req, attendance.courseOfferingId)) {
+            return res.status(403).json({
+                success: false,
+                message: 'Ban khong duoc phan cong giang day hoc phan nay'
+            });
+        }
+
+        if (attendance.attendanceStatus !== 'Partial') {
+            return res.status(400).json({
+                success: false,
+                message: 'Chi duoc duyet ban ghi diem danh co trang thai Partial'
+            });
+        }
+
+        attendance.attendanceStatus = attendanceStatus;
+        attendance.method = 'Manual';
+
+        await attendance.save();
+
+        const data = await Attendance.findById(attendance._id)
+            .populate('studentId', 'studentCode fullName')
+            .populate({
+                path: 'courseOfferingId',
+                select: 'courseCode subjectId semesterId classId teacherId',
+                populate: [
+                    { path: 'subjectId', select: 'subjectCode subjectName' },
+                    { path: 'semesterId', select: 'semesterCode semesterName academicYear' },
+                    { path: 'classId', select: 'classCode className' },
+                    { path: 'teacherId', select: 'fullName username' }
+                ]
+            });
+
+        return res.status(200).json({
+            success: true,
+            message: attendanceStatus === 'Present'
+                ? 'Da xac nhan sinh vien co mat'
+                : 'Da xac nhan sinh vien vang mat',
+            data
+        });
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+const deleteAttendance = async (req, res) => {
+    try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Ma diem danh khong hop le'
+            });
+        }
+
+        const attendance = await Attendance.findById(req.params.id);
+
+        if (!attendance) {
+            return res.status(404).json({
+                success: false,
+                message: 'Khong tim thay ban ghi diem danh'
+            });
+        }
+
+        if (!await checkTeacherCourse(req, attendance.courseOfferingId)) {
+            return res.status(403).json({
+                success: false,
+                message: 'Ban khong duoc phan cong giang day hoc phan nay'
+            });
+        }
+
+        await attendance.deleteOne();
 
         return res.status(200).json({
             success: true,
@@ -428,5 +527,6 @@ module.exports = {
     getAttendanceById,
     createAttendance,
     updateAttendance,
+    reviewPartialAttendance,
     deleteAttendance
 };

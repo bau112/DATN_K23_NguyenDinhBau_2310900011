@@ -449,96 +449,168 @@
         }
     }
 
-    function addScheduleRow(schedule = {}) {
-        const row = document.createElement('div');
-        row.className = 'schedule-row';
+    
+function addScheduleRow(schedule = {}) {
+    const row = document.createElement('div');
+    row.className = 'schedule-row';
 
-        const day = Number(schedule.dayOfWeek || 2);
-        const start = Number(schedule.startPeriod || 1);
-        const end = Number(schedule.endPeriod || 2);
+    const day = Number(schedule.dayOfWeek || 2);
+    const start = Number(schedule.startPeriod || 1);
+    const end = Number(schedule.endPeriod || 2);
 
-        const periodOptions = Array.from({ length: 20 }, (_, index) => {
-            const value = index + 1;
-            return `<option value="${value}">${value}</option>`;
-        }).join('');
+    const periodOptions = Array.from({ length: 20 }, (_, index) => {
+        const value = index + 1;
+        return `<option value="${value}">${value}</option>`;
+    }).join('');
 
-        row.innerHTML = `
-            <div class="form-group">
-                <label>Thứ trong tuần</label>
-                <select class="schedule-day">
-                    <option value="2">Thứ 2</option>
-                    <option value="3">Thứ 3</option>
-                    <option value="4">Thứ 4</option>
-                    <option value="5">Thứ 5</option>
-                    <option value="6">Thứ 6</option>
-                    <option value="7">Thứ 7</option>
-                    <option value="8">Chủ nhật</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label>Tiết bắt đầu</label>
-                <select class="schedule-start">${periodOptions}</select>
-            </div>
-            <div class="form-group">
-                <label>Tiết kết thúc</label>
-                <select class="schedule-end">${periodOptions}</select>
-            </div>
-            <div class="form-group">
-                <label>Phòng học</label>
-                <input
-                    type="text"
-                    class="schedule-room"
-                    maxlength="50"
-                    placeholder="VD: A101"
-                    value="${escapeHTML(schedule.room || '')}"
-                >
-            </div>
-            <button type="button" class="remove-schedule" title="Xóa lịch">×</button>
-        `;
+    row.innerHTML = `
+        <div class="form-group">
+            <label>Thứ trong tuần</label>
+            <select class="schedule-day">
+                <option value="2">Thứ 2</option>
+                <option value="3">Thứ 3</option>
+                <option value="4">Thứ 4</option>
+                <option value="5">Thứ 5</option>
+                <option value="6">Thứ 6</option>
+                <option value="7">Thứ 7</option>
+                <option value="8">Chủ nhật</option>
+            </select>
+        </div>
 
-        row.querySelector('.schedule-day').value = String(day);
-        row.querySelector('.schedule-start').value = String(start);
-        row.querySelector('.schedule-end').value = String(end);
+        <div class="form-group">
+            <label>Tiết bắt đầu</label>
+            <select class="schedule-start">${periodOptions}</select>
+        </div>
 
-        row.querySelector('.remove-schedule').addEventListener('click', () => {
-            row.remove();
+        <div class="form-group">
+            <label>Tiết kết thúc</label>
+            <select class="schedule-end">${periodOptions}</select>
+        </div>
+
+        <div class="form-group">
+            <label>Giờ bắt đầu</label>
+            <input
+                type="time"
+                class="schedule-start-time"
+                value="${escapeHTML(schedule.startTime || '')}"
+                required
+            >
+        </div>
+
+        <div class="form-group">
+            <label>Giờ kết thúc</label>
+            <input
+                type="time"
+                class="schedule-end-time"
+                value="${escapeHTML(schedule.endTime || '')}"
+                required
+            >
+        </div>
+
+        <div class="form-group">
+            <label>Phòng học</label>
+            <input
+                type="text"
+                class="schedule-room"
+                maxlength="50"
+                placeholder="VD: A101"
+                value="${escapeHTML(schedule.room || '')}"
+            >
+        </div>
+
+        <button
+            type="button"
+            class="remove-schedule"
+            title="Xóa lịch"
+        >×</button>
+    `;
+
+    row.querySelector('.schedule-day').value = String(day);
+    row.querySelector('.schedule-start').value = String(start);
+    row.querySelector('.schedule-end').value = String(end);
+
+    row.querySelector('.remove-schedule').addEventListener('click', () => {
+        row.remove();
+    });
+
+    elements.scheduleList.appendChild(row);
+}
+
+
+
+function getScheduleData() {
+    const rows = [
+        ...elements.scheduleList.querySelectorAll('.schedule-row')
+    ];
+
+    const schedule = [];
+
+    if (!rows.length) {
+        throw new Error('Vui lòng thêm ít nhất một lịch học.');
+    }
+
+    for (const row of rows) {
+        const dayOfWeek = Number(
+            row.querySelector('.schedule-day').value
+        );
+
+        const startPeriod = Number(
+            row.querySelector('.schedule-start').value
+        );
+
+        const endPeriod = Number(
+            row.querySelector('.schedule-end').value
+        );
+
+        const startTime = row.querySelector(
+            '.schedule-start-time'
+        ).value;
+
+        const endTime = row.querySelector(
+            '.schedule-end-time'
+        ).value;
+
+        const room = row.querySelector(
+            '.schedule-room'
+        ).value.trim();
+
+        if (!startTime || !endTime) {
+            throw new Error(
+                'Vui lòng nhập giờ bắt đầu và giờ kết thúc cho từng lịch học.'
+            );
+        }
+
+        if (startTime >= endTime) {
+            throw new Error(
+                'Giờ kết thúc phải sau giờ bắt đầu.'
+            );
+        }
+
+        if (!room) {
+            throw new Error(
+                'Vui lòng nhập phòng học cho từng lịch.'
+            );
+        }
+
+        if (startPeriod > endPeriod) {
+            throw new Error(
+                'Tiết bắt đầu không được lớn hơn tiết kết thúc.'
+            );
+        }
+
+        schedule.push({
+            dayOfWeek,
+            startPeriod,
+            endPeriod,
+            startTime,
+            endTime,
+            room
         });
-
-        elements.scheduleList.appendChild(row);
     }
 
-    function getScheduleData() {
-        const rows = [...elements.scheduleList.querySelectorAll('.schedule-row')];
-        const schedule = [];
+    return schedule;
+}
 
-        if (!rows.length) {
-            throw new Error('Vui lòng thêm ít nhất một lịch học.');
-        }
-
-        for (const row of rows) {
-            const dayOfWeek = Number(row.querySelector('.schedule-day').value);
-            const startPeriod = Number(row.querySelector('.schedule-start').value);
-            const endPeriod = Number(row.querySelector('.schedule-end').value);
-            const room = row.querySelector('.schedule-room').value.trim();
-
-            if (!room) {
-                throw new Error('Vui lòng nhập phòng học cho từng lịch.');
-            }
-
-            if (startPeriod > endPeriod) {
-                throw new Error('Tiết bắt đầu không được lớn hơn tiết kết thúc.');
-            }
-
-            schedule.push({
-                dayOfWeek,
-                startPeriod,
-                endPeriod,
-                room
-            });
-        }
-
-        return schedule;
-    }
 
     function resetSubjectInformation() {
         elements.selectedSubjectCode.textContent = 'Chưa chọn';

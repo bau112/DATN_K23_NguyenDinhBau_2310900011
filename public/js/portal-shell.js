@@ -5,301 +5,395 @@
     const path = window.location.pathname;
     const file = path.split('/').pop() || 'dashboard.html';
 
-    if (file === 'dashboard.html' || file === '') return;
-    if (document.querySelector('.ntu-shell')) return;
-
-    const studentPages = [
-        ['profile.html', '/profile.html', '♙', 'Thông tin sinh viên'],
-        ['curriculum.html', '/curriculum.html', '▤', 'Chương trình đào tạo'],
-        ['grades.html', '/grades.html', '▥', 'Điểm học tập'],
-        ['conduct-scores.html', '/conduct-scores.html', '★', 'Điểm rèn luyện'],
-        ['schedule.html', '/schedule.html', '▦', 'Lịch học'],
-        ['exam-schedule.html', '/exam-schedule.html', '▧', 'Lịch thi'],
-        ['tuition.html', '/tuition.html', '₫', 'Học phí'],
-        ['academic-warnings.html', '/academic-warnings.html', '!', 'Cảnh báo học vụ'],
-        ['feedback.html', '/feedback.html', '✉', 'Phản hồi nhà trường']
-    ];
-
-    const adminPages = [
-        ['dashboard.html', '/dashboard.html', '⌂', 'Tổng quan'],
-        ['students.html', '/students.html', '♙', 'Quản lý sinh viên'],
-        ['classes.html', '/classes.html', '▦', 'Quản lý lớp học'],
-        ['teachers.html', '/teachers.html', '♟', 'Quản lý giảng viên'],
-        ['subjects.html', '/subjects.html', '▤', 'Quản lý môn học'],
-        ['semesters.html', '/semesters.html', '▧', 'Quản lý học kỳ'],
-        ['course-offerings.html', '/course-offerings.html', '▣', 'Lớp học phần'],
-        ['enrollments.html', '/enrollments.html', '＋', 'Đăng ký học phần'],
-        ['admin-grades.html', '/admin-grades.html', '▥', 'Quản lý điểm'],
-        ['admin-conduct-scores.html', '/admin-conduct-scores.html', '★', 'Quản lý điểm rèn luyện'],
-        ['admin-attendance.html', '/admin-attendance.html', '◷', 'Quản lý điểm danh'],
-        ['admin-exam-schedules.html', '/admin-exam-schedules.html', '▧', 'Quản lý lịch thi'],
-        ['admin-tuition.html', '/admin-tuition.html', '₫', 'Quản lý học phí'],
-        ['admin-academic-warnings.html', '/admin-academic-warnings.html', '!', 'Quản lý cảnh báo học vụ'],
-        ['admin-feedback.html', '/admin-feedback.html', '✉', 'Quản lý phản hồi']
-    ];
-
-    const teacherPages = [
-        ['students.html', '/students.html', '♙', 'Sinh viên'],
-        ['teacher-courses.html', '/teacher-courses.html', '▣', 'Học phần giảng dạy'],
-        ['teacher-grades.html', '/teacher-grades.html', '▥', 'Quản lý điểm'],
-        ['teacher-attendance.html', '/teacher-attendance.html', '◷', 'Điểm danh']
-    ];
-
     const roleConfig = {
-        Student: {
-            pages: studentPages,
-            label: 'CỔNG THÔNG TIN SINH VIÊN',
-            name: 'Sinh viên'
+        Admin: {
+            label: 'QUẢN TRỊ HỆ THỐNG',
+            name: 'Quản trị viên'
         },
         Teacher: {
-            pages: teacherPages,
             label: 'CỔNG THÔNG TIN GIẢNG VIÊN',
             name: 'Giảng viên'
         },
-        Admin: {
-            pages: adminPages,
-            label: 'QUẢN TRỊ HỆ THỐNG',
-            name: 'Quản trị viên'
+        Student: {
+            label: 'CỔNG THÔNG TIN SINH VIÊN',
+            name: 'Sinh viên'
         }
     };
 
-    async function initializeShell() {
+    function ensureRegistry() {
+        if (window.NTU_FEATURE_REGISTRY) {
+            return Promise.resolve(window.NTU_FEATURE_REGISTRY);
+        }
+
+        return new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+
+            script.src = '/js/feature-registry.js';
+            script.onload = () => {
+                if (window.NTU_FEATURE_REGISTRY) {
+                    resolve(window.NTU_FEATURE_REGISTRY);
+                } else {
+                    reject(new Error('Không khởi tạo được danh sách chức năng.'));
+                }
+            };
+
+            script.onerror = () => {
+                reject(new Error('Không tải được feature-registry.js.'));
+            };
+
+            document.head.appendChild(script);
+        });
+    }
+
+    function handleUnauthorized() {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        window.location.replace('/login.html');
+    }
+
+    async function loadAccount() {
         const token = localStorage.getItem('token');
 
         if (!token) {
-            window.location.replace('/login.html');
-            return;
+            handleUnauthorized();
+            return null;
         }
 
-        let account;
-
-        try {
-            const response = await fetch('/api/auth/me', {
-                headers: {
-                    Authorization: `Bearer ${token}`
-                }
-            });
-
-            if (!response.ok) {
-                throw new Error('Phiên đăng nhập không hợp lệ');
+        const response = await fetch('/api/auth/me', {
+            headers: {
+                Authorization: `Bearer ${token}`
             }
+        });
 
-            const result = await response.json();
-
-            if (!result.success || !result.data) {
-                throw new Error('Không thể xác thực tài khoản');
-            }
-
-            account = result.data;
-        } catch (error) {
-            localStorage.removeItem('token');
-            localStorage.removeItem('user');
-            window.location.replace('/login.html');
-            return;
+        if (response.status === 401) {
+            handleUnauthorized();
+            return null;
         }
 
-        const config = roleConfig[account.role];
+        const result = await response.json().catch(() => ({}));
 
-        if (!config) {
-            window.location.replace('/login.html');
-            return;
+        if (!response.ok || !result.success || !result.data) {
+            throw new Error(
+                result.message || 'Không thể xác thực tài khoản.'
+            );
         }
 
-        const currentPage = config.pages.find(item => item[0] === file);
+        return result.data;
+    }
 
-        if (!currentPage) {
-            window.location.replace('/dashboard.html');
-            return;
+    function createElement(tag, className, textContent) {
+        const element = document.createElement(tag);
+
+        if (className) {
+            element.className = className;
         }
 
-        let content;
+        if (textContent !== undefined) {
+            element.textContent = textContent;
+        }
+
+        return element;
+    }
+
+    function getPageContent() {
+        if (file === 'dashboard.html') {
+            return document.getElementById('dashboardContent') ||
+                document.querySelector('.ntu-shell #dashboardContent') ||
+                document.querySelector('.page-content');
+        }
 
         if (
             file === 'admin-tuition.html' ||
             file === 'admin-academic-warnings.html' ||
             file === 'admin-exam-schedules.html'
         ) {
-            content = document.querySelector('.page');
-        } else {
-            const selectors = [
-                '.student-tuition-page',
-                '.page > .content',
-                '.profile-page > .container',
-                '.grades-page > .container',
-                '.curriculum-page > .container',
-                '.conduct-page',
-                '.page-content',
-                'main .content'
-            ];
+            return document.querySelector('.page');
+        }
 
-            for (const selector of selectors) {
-                content = document.querySelector(selector);
-                if (content) break;
+        const selectors = [
+            '.student-tuition-page',
+            '.page > .content',
+            '.profile-page > .container',
+            '.grades-page > .container',
+            '.curriculum-page > .container',
+            '.conduct-page',
+            '.page-content',
+            'main .content'
+        ];
+
+        for (const selector of selectors) {
+            const content = document.querySelector(selector);
+
+            if (content) {
+                return content;
             }
         }
 
-        if (!content) {
-            console.error('Không tìm thấy vùng nội dung của trang:', file);
-            return;
+        return null;
+    }
+
+    function getPageTitle(feature, role) {
+        if (feature) {
+            return feature.label;
         }
 
-        const oldHeader = document.querySelector(
-            '.student-tuition-page > .topbar, .page > .topbar, .profile-page > .topbar, .grades-page > .topbar, .curriculum-page > .topbar, .conduct-page > .topbar'
-        );
+        if (role === 'Student') {
+            return 'Không gian học tập';
+        }
 
-        const oldLogoutButton = document.getElementById('logoutButton');
+        return 'Tổng quan';
+    }
 
-        const displayName =
-            account.fullName ||
-            account.username ||
-            config.name;
+    
+function createBrand() {
+    const brand = createElement('a', 'ntu-brand');
+    brand.href = '/dashboard.html';
 
-        const shell = document.createElement('div');
-        shell.className = 'ntu-shell';
+    const logo = document.createElement('img');
+    logo.className = 'ntu-brand-mark ntu-brand-logo';
+    logo.src = '/images/logo.webp';
+    logo.alt = 'Logo Đại học Nguyễn Trãi';
 
-        const sidebar = document.createElement('aside');
-        sidebar.className = 'ntu-sidebar';
-        sidebar.id = 'ntuSidebar';
+    logo.onerror = function () {
+        const fallback = createElement('span', 'ntu-brand-mark', 'NTU');
+        logo.replaceWith(fallback);
+    };
 
-        sidebar.innerHTML = `
-            <a class="ntu-brand" href="/dashboard.html">
-                <span class="ntu-brand-mark">NTU</span>
-                <span class="ntu-brand-copy">
-                    <strong>ĐẠI HỌC NGUYỄN TRÃI</strong>
-                    <span>HỆ THỐNG QUẢN LÝ ĐÀO TẠO</span>
-                </span>
-            </a>
-            <div class="ntu-nav-label">${config.label}</div>
-            <nav class="ntu-nav"></nav>
-            <div class="ntu-sidebar-footer"></div>
-        `;
+    const copy = createElement('span', 'ntu-brand-copy');
 
-        const nav = sidebar.querySelector('.ntu-nav');
-        const usedUrls = new Set();
+    copy.append(
+        createElement('strong', '', 'ĐẠI HỌC NGUYỄN TRÃI'),
+        createElement('span', '', 'HỆ THỐNG QUẢN LÝ ĐÀO TẠO')
+    );
 
-        config.pages.forEach(([page, url, icon, label]) => {
-            if (usedUrls.has(url)) return;
+    brand.append(logo, copy);
 
-            usedUrls.add(url);
+    return brand;
+}
 
-            const link = document.createElement('a');
-            link.href = url;
-            link.className = 'ntu-nav-link';
 
-            if (file === page) {
+    function createNavigation(features, currentPage) {
+        const nav = createElement('nav', 'ntu-nav');
+
+        nav.setAttribute('aria-label', 'Điều hướng chính');
+
+        features.forEach(feature => {
+            const link = createElement('a', 'ntu-nav-link');
+
+            link.href = feature.url;
+
+            if (feature.page === currentPage) {
                 link.classList.add('active');
                 link.setAttribute('aria-current', 'page');
             }
 
-            const iconNode = document.createElement('span');
-            iconNode.className = 'ntu-nav-icon';
-            iconNode.setAttribute('aria-hidden', 'true');
-            iconNode.textContent = icon;
+            const icon = createElement(
+                'span',
+                'ntu-nav-icon',
+                feature.icon
+            );
 
-            const labelNode = document.createElement('span');
-            labelNode.className = 'ntu-nav-text';
-            labelNode.textContent = label;
+            icon.setAttribute('aria-hidden', 'true');
 
-            link.append(iconNode, labelNode);
+            const label = createElement(
+                'span',
+                'ntu-nav-text',
+                feature.label
+            );
+
+            link.append(icon, label);
             nav.appendChild(link);
         });
 
-        const footer = sidebar.querySelector('.ntu-sidebar-footer');
+        return nav;
+    }
 
-        function logout() {
-            if (!confirm('Bạn có chắc chắn muốn đăng xuất không?')) return;
+    function createSidebar(account, features, oldShell) {
+        const sidebar = createElement('aside', 'ntu-sidebar');
+
+        sidebar.id = 'ntuSidebar';
+
+        sidebar.appendChild(createBrand());
+
+        const navLabel = createElement(
+            'div',
+            'ntu-nav-label',
+            roleConfig[account.role].label
+        );
+
+        sidebar.appendChild(navLabel);
+
+        sidebar.appendChild(
+            createNavigation(features, file)
+        );
+
+        const footer = createElement(
+            'div',
+            'ntu-sidebar-footer'
+        );
+
+        const logoutButton = createElement(
+            'button',
+            'ntu-logout'
+        );
+
+        logoutButton.type = 'button';
+
+        const logoutIcon = createElement(
+            'span',
+            '',
+            '⇥'
+        );
+
+        logoutButton.append(
+            logoutIcon,
+            document.createTextNode(' Đăng xuất')
+        );
+
+        logoutButton.addEventListener('click', () => {
+            if (!window.confirm('Bạn có chắc chắn muốn đăng xuất không?')) {
+                return;
+            }
 
             localStorage.removeItem('token');
             localStorage.removeItem('user');
+
             window.location.replace('/login.html');
-        }
+        });
 
-        if (oldLogoutButton) {
-            oldLogoutButton.classList.add('ntu-logout');
-            oldLogoutButton.addEventListener('click', logout);
-            footer.appendChild(oldLogoutButton);
-        } else {
-            const logoutButton = document.createElement('button');
-            logoutButton.type = 'button';
-            logoutButton.id = 'logoutButton';
-            logoutButton.className = 'ntu-logout';
-            logoutButton.innerHTML = '<span aria-hidden="true">⇥</span> Đăng xuất';
-            logoutButton.addEventListener('click', logout);
-            footer.appendChild(logoutButton);
-        }
+        footer.appendChild(logoutButton);
+        sidebar.appendChild(footer);
 
-        const main = document.createElement('main');
-        main.className = 'ntu-main';
+        return sidebar;
+    }
 
-        const topbar = document.createElement('header');
-        topbar.className = 'ntu-topbar';
+    function createTopbar(account, title, isDashboard) {
+        const topbar = createElement('header', 'ntu-topbar');
 
-        const left = document.createElement('div');
-        left.className = 'ntu-topbar-left';
+        const left = createElement('div', 'ntu-topbar-left');
 
-        const toggle = document.createElement('button');
-        toggle.className = 'ntu-mobile-toggle';
+        const toggle = createElement(
+            'button',
+            'ntu-mobile-toggle',
+            '☰'
+        );
+
         toggle.type = 'button';
-        toggle.textContent = '☰';
+        toggle.id = 'ntuMobileToggle';
         toggle.setAttribute('aria-label', 'Mở menu');
         toggle.setAttribute('aria-expanded', 'false');
         toggle.setAttribute('aria-controls', 'ntuSidebar');
 
-        const title = document.createElement('span');
-        title.className = 'ntu-topbar-title';
-        title.textContent = currentPage[3];
+        left.appendChild(toggle);
 
-        left.append(toggle, title);
+        if (isDashboard) {
+            const searchBox = createElement('div', 'search-box');
 
-        const user = document.createElement('div');
-        user.className = 'ntu-topbar-user';
+            searchBox.appendChild(
+                createElement('span', '', '⌕')
+            );
 
-        const avatar = document.createElement('span');
-        avatar.className = 'ntu-topbar-avatar';
-        avatar.textContent = String(displayName).trim().charAt(0).toUpperCase();
+            const searchInput = document.createElement('input');
 
-        const details = document.createElement('div');
-        details.className = 'ntu-topbar-user-details';
+            searchInput.id = 'quickSearch';
+            searchInput.type = 'search';
+            searchInput.placeholder = 'Tìm chức năng nhanh...';
+            searchInput.autocomplete = 'off';
 
-        const name = document.createElement('strong');
-        name.className = 'ntu-topbar-user-name';
-        name.textContent = displayName;
+            const shortcut = createElement('kbd', '', 'Ctrl K');
 
-        const role = document.createElement('span');
-        role.className = 'ntu-topbar-user-role';
-        role.textContent = config.name;
+            searchBox.append(searchInput, shortcut);
+            left.appendChild(searchBox);
+        } else {
+            left.appendChild(
+                createElement('span', 'ntu-topbar-title', title)
+            );
+        }
+
+        const right = createElement('div', 'ntu-topbar-right');
+
+        if (isDashboard) {
+            const today = createElement('span', 'today');
+
+            today.id = 'todayText';
+
+            today.textContent = new Date().toLocaleDateString(
+                'vi-VN',
+                {
+                    weekday: 'long',
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric'
+                }
+            );
+
+            right.appendChild(today);
+        }
+
+        const displayName =
+            account.fullName ||
+            account.username ||
+            roleConfig[account.role].name;
+
+        const user = createElement('div', 'ntu-topbar-user');
+
+        const avatar = createElement(
+            'span',
+            'ntu-topbar-avatar',
+            String(displayName).trim().charAt(0).toUpperCase()
+        );
+
+        avatar.id = 'userAvatar';
+
+        const details = createElement(
+            'div',
+            'ntu-topbar-user-details'
+        );
+
+        const name = createElement(
+            'strong',
+            'ntu-topbar-user-name',
+            displayName
+        );
+
+        name.id = 'userName';
+
+        const role = createElement(
+            'span',
+            'ntu-topbar-user-role',
+            roleConfig[account.role].name
+        );
+
+        role.id = 'userRole';
 
         details.append(name, role);
         user.append(avatar, details);
-        topbar.append(left, user);
-        main.appendChild(topbar);
+        right.appendChild(user);
 
-        const pageContent = document.createElement('div');
-        pageContent.className = 'ntu-page-content';
-        pageContent.appendChild(content);
-        main.appendChild(pageContent);
+        topbar.append(left, right);
 
-        const backdrop = document.createElement('div');
-        backdrop.className = 'ntu-backdrop';
+        return {
+            topbar,
+            toggle
+        };
+    }
 
-        shell.append(sidebar, main, backdrop);
-        document.body.insertBefore(shell, document.body.firstChild);
-
-        if (oldHeader) oldHeader.remove();
-
+    function setupMobileMenu(shell, toggle, backdrop) {
         function closeMenu() {
             shell.classList.remove('ntu-menu-open');
+
             toggle.setAttribute('aria-expanded', 'false');
             toggle.setAttribute('aria-label', 'Mở menu');
         }
 
         function openMenu() {
             shell.classList.add('ntu-menu-open');
+
             toggle.setAttribute('aria-expanded', 'true');
             toggle.setAttribute('aria-label', 'Đóng menu');
         }
 
-        toggle.addEventListener('click', function () {
+        toggle.addEventListener('click', () => {
             shell.classList.contains('ntu-menu-open')
                 ? closeMenu()
                 : openMenu();
@@ -307,18 +401,248 @@
 
         backdrop.addEventListener('click', closeMenu);
 
-        nav.addEventListener('click', function (event) {
-            if (event.target.closest('a')) closeMenu();
+        shell.querySelector('.ntu-nav').addEventListener(
+            'click',
+            event => {
+                if (event.target.closest('a')) {
+                    closeMenu();
+                }
+            }
+        );
+
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') {
+                closeMenu();
+            }
         });
 
-        document.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape') closeMenu();
-        });
-
-        window.addEventListener('resize', function () {
-            if (window.innerWidth > 900) closeMenu();
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 900) {
+                closeMenu();
+            }
         });
     }
 
-    initializeShell();
+    function setupDashboardSearch() {
+        const input = document.getElementById('quickSearch');
+
+        if (!input) return;
+
+        function filterItems() {
+            const keyword = input.value.trim().toLowerCase();
+
+            const items = document.querySelectorAll(
+                '.ntu-nav-link, ' +
+                '#dashboardContent .shortcut-card, ' +
+                '#dashboardContent .overview-row'
+            );
+
+            items.forEach(item => {
+                const matched =
+                    !keyword ||
+                    item.textContent.toLowerCase().includes(keyword);
+
+                item.classList.toggle('search-hidden', !matched);
+            });
+        }
+
+        input.addEventListener('input', filterItems);
+
+        document.addEventListener('keydown', event => {
+            if (
+                (event.ctrlKey || event.metaKey) &&
+                event.key.toLowerCase() === 'k'
+            ) {
+                event.preventDefault();
+                input.focus();
+            }
+
+            if (event.key === 'Escape') {
+                input.value = '';
+                filterItems();
+                input.blur();
+            }
+        });
+
+        const content = document.getElementById('dashboardContent');
+
+        if (content) {
+            const observer = new MutationObserver(() => {
+                if (input.value.trim()) {
+                    filterItems();
+                }
+            });
+
+            observer.observe(content, {
+                childList: true,
+                subtree: true
+            });
+        }
+    }
+
+    async function initializeShell() {
+        if (
+            document.querySelector('.ntu-shell') &&
+            file !== 'dashboard.html'
+        ) {
+            return;
+        }
+
+        try {
+            const registry = await ensureRegistry();
+            const account = await loadAccount();
+
+            if (!account) return;
+
+            const config = roleConfig[account.role];
+
+            if (!config) {
+                window.location.replace('/login.html');
+                return;
+            }
+
+            const isDashboard = file === 'dashboard.html';
+
+            const features = registry.getFeatures(account.role);
+
+            const currentFeature = registry.getFeatureByPage(
+                account.role,
+                file
+            );
+
+            if (!isDashboard && !currentFeature) {
+                window.location.replace('/dashboard.html');
+                return;
+            }
+
+            const content = getPageContent();
+
+            if (!content) {
+                console.error(
+                    'Không tìm thấy vùng nội dung của trang:',
+                    file
+                );
+                return;
+            }
+
+            const oldShell = isDashboard
+                ? document.querySelector('.ntu-shell')
+                : null;
+
+            const oldHeader = !isDashboard
+                ? document.querySelector(
+                    '.student-tuition-page > .topbar, ' +
+                    '.page > .topbar, ' +
+                    '.profile-page > .topbar, ' +
+                    '.grades-page > .topbar, ' +
+                    '.curriculum-page > .topbar, ' +
+                    '.conduct-page > .topbar'
+                )
+                : null;
+
+            const shell = createElement('div', 'ntu-shell');
+
+            shell.dataset.role = account.role;
+
+            const sidebar = createSidebar(
+                account,
+                features,
+                oldShell
+            );
+
+            const main = createElement('main', 'ntu-main');
+
+            const title = getPageTitle(
+                currentFeature,
+                account.role
+            );
+
+            const topbarResult = createTopbar(
+                account,
+                title,
+                isDashboard
+            );
+
+            const pageContent = createElement(
+                'div',
+                'ntu-page-content'
+            );
+
+            if (isDashboard) {
+                content.classList.remove('page-content');
+                content.classList.remove('ntu-page-content');
+            }
+
+            pageContent.appendChild(content);
+
+            const backdrop = createElement('div', 'ntu-backdrop');
+
+            main.append(
+                topbarResult.topbar,
+                pageContent
+            );
+
+            shell.append(
+                sidebar,
+                main,
+                backdrop
+            );
+
+            if (oldHeader) {
+                oldHeader.remove();
+            }
+
+            if (oldShell) {
+                oldShell.remove();
+            }
+
+            const oldLogoutButton = document.getElementById('logoutButton');
+
+            if (oldLogoutButton) {
+                oldLogoutButton.remove();
+            }
+
+            document.body.insertBefore(
+                shell,
+                document.body.firstChild
+            );
+
+            setupMobileMenu(
+                shell,
+                topbarResult.toggle,
+                backdrop
+            );
+
+            if (isDashboard) {
+                setupDashboardSearch();
+            }
+
+            window.NTU_CURRENT_USER = account;
+            window.NTU_CURRENT_ROLE = account.role;
+
+            document.dispatchEvent(
+                new CustomEvent('ntu-shell-ready', {
+                    detail: {
+                        user: account,
+                        role: account.role,
+                        features,
+                        dashboardFeatures:
+                            registry.getDashboardFeatures(account.role)
+                    }
+                })
+            );
+
+        } catch (error) {
+            console.error('Lỗi khởi tạo Portal Shell:', error);
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener(
+            'DOMContentLoaded',
+            initializeShell
+        );
+    } else {
+        initializeShell();
+    }
 })();

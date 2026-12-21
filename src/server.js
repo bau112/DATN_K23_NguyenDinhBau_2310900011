@@ -27,6 +27,9 @@ const academicWarningRoutes = require('./routes/academicWarningRoutes');
 const feedbackRoutes = require('./routes/feedbackRoutes');
 const faceProfileRoutes = require('./routes/faceProfileRoutes');
 
+const {
+    startAttendanceScheduler
+} = require('./services/attendanceScheduler');
 const app = express();
 
 app.use(cors());
@@ -101,10 +104,13 @@ const PORT = process.env.PORT || 5000;
 const startServer = async () => {
     await connectDB();
 
+    startAttendanceScheduler();
+
     app.listen(PORT, () => {
         console.log('QLDIEMSINHVIEN');
         console.log(`Server dang chay tai http://localhost:${PORT}`);
     });
 };
 
+startServer();
 startServer();

@@ -134,6 +134,36 @@
             dashboard: true
         },
         {
+            id: 'admin-tuition',
+            page: 'admin-tuition.html',
+            url: '/admin-tuition.html',
+            icon: '₫',
+            label: 'Quản lý học phí',
+            roles: ['Admin'],
+            group: 'Quản lý kết quả',
+            dashboard: true
+        },
+        {
+            id: 'admin-academic-warnings',
+            page: 'admin-academic-warnings.html',
+            url: '/admin-academic-warnings.html',
+            icon: '!',
+            label: 'Quản lý cảnh báo học vụ',
+            roles: ['Admin'],
+            group: 'Quản lý kết quả',
+            dashboard: true
+        },
+        {
+            id: 'admin-feedback',
+            page: 'admin-feedback.html',
+            url: '/admin-feedback.html',
+            icon: '✉',
+            label: 'Quản lý phản hồi',
+            roles: ['Admin'],
+            group: 'Quản lý kết quả',
+            dashboard: true
+        },
+        {
             id: 'teacher-courses',
             page: 'teacher-courses.html',
             url: '/teacher-courses.html',
@@ -256,15 +286,21 @@
     ];
 
     function getFeatures(role) {
-        return features.filter(feature => feature.roles.includes(role));
+        return features.filter(feature =>
+            feature.roles.includes(role)
+        );
     }
 
     function getDashboardFeatures(role) {
-        return getFeatures(role).filter(feature => feature.dashboard);
+        return getFeatures(role).filter(feature =>
+            feature.dashboard === true
+        );
     }
 
     function getFeatureByPage(role, page) {
-        return getFeatures(role).find(feature => feature.page === page) || null;
+        return getFeatures(role).find(feature =>
+            feature.page === page
+        ) || null;
     }
 
     window.NTU_FEATURE_REGISTRY = Object.freeze({

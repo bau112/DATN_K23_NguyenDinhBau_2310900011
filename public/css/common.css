@@ -133,6 +133,20 @@ textarea::placeholder {
     letter-spacing: -0.5px;
 }
 
+.ntu-brand-logo {
+    display: block;
+    width: 46px;
+    height: 46px;
+    min-width: 46px;
+    flex-shrink: 0;
+    object-fit: contain;
+    object-position: center;
+    padding: 2px;
+    background: #ffffff;
+    border-radius: 8px;
+}
+
+
 .ntu-brand-copy {
     display: flex;
     flex-direction: column;

@@ -126,9 +126,14 @@ const getCourseOfferingById = async (req, res) => {
     }
 };
 
+const timeToMinutes = time => {
+    const [hours, minutes] = time.split(':').map(Number);
+    return hours * 60 + minutes;
+};
+
 const validateSchedule = schedule => {
-    if (!Array.isArray(schedule)) {
-        return 'Lịch học không hợp lệ';
+    if (!Array.isArray(schedule) || schedule.length === 0) {
+        return 'Vui lòng thêm ít nhất một buổi học';
     }
 
     for (const item of schedule) {
@@ -143,6 +148,22 @@ const validateSchedule = schedule => {
             !String(item.room || '').trim()
         ) {
             return 'Thông tin thứ, tiết học hoặc phòng học không hợp lệ';
+        }
+
+        const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+        if (
+            !timePattern.test(String(item.startTime || '')) ||
+            !timePattern.test(String(item.endTime || ''))
+        ) {
+            return 'Vui lòng nhập đầy đủ giờ bắt đầu và giờ kết thúc theo định dạng HH:mm';
+        }
+
+        if (
+            timeToMinutes(item.startTime) >=
+            timeToMinutes(item.endTime)
+        ) {
+            return 'Giờ kết thúc phải sau giờ bắt đầu';
         }
     }
 
@@ -181,7 +202,6 @@ const generateCourseCode = async (subject, semester, classData) => {
 
     return courseCode;
 };
-
 
 const validateOfferingReferences = async ({
     subjectId,
@@ -228,7 +248,9 @@ const validateOfferingReferences = async ({
     });
 
     if (!belongsToCurriculum) {
-        return { error: 'Môn học chưa được liên kết với chương trình đào tạo' };
+        return {
+            error: 'Môn học chưa được liên kết với chương trình đào tạo'
+        };
     }
 
     return {

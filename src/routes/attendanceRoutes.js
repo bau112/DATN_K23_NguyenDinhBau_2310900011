@@ -83,6 +83,13 @@ router.post(
     faceAttendanceController.recognizeFaceAttendance
 );
 
+router.put(
+    '/:id/review',
+    protect,
+    authorize('Admin', 'Teacher'),
+    attendanceController.reviewPartialAttendance
+);
+
 router.get(
     '/:id',
     protect,
