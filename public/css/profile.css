@@ -509,6 +509,376 @@ button {
     transform: none;
 }
 
+/* Đăng ký khuôn mặt */
+
+.face-section {
+    overflow: hidden;
+}
+
+.face-introduction {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.face-icon {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 11px;
+    background: #edf3fa;
+    color: var(--primary);
+    font-size: 32px;
+    font-weight: 600;
+}
+
+.face-introduction strong {
+    display: block;
+    color: var(--primary-dark);
+    font-size: 14px;
+    margin-bottom: 5px;
+}
+
+.face-introduction p {
+    color: var(--muted);
+    font-size: 12px;
+    max-width: 760px;
+}
+
+.face-status-panel {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 18px 20px;
+    background: #f7f9fc;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    margin-bottom: 18px;
+}
+
+.face-status-label {
+    display: block;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin-bottom: 5px;
+}
+
+.face-status-info strong {
+    display: block;
+    color: var(--primary-dark);
+    font-size: 14px;
+    margin-bottom: 3px;
+}
+
+.face-status-info p {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.face-status-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 13px;
+    border-radius: 30px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.face-status-badge.pending {
+    background: #fff5df;
+    color: #9a6b16;
+}
+
+.face-status-badge.active {
+    background: #e6f5ed;
+    color: #218453;
+}
+
+.face-status-badge.inactive {
+    background: #fff0f0;
+    color: #bd3535;
+}
+
+.face-consent {
+    padding: 15px 17px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 18px;
+}
+
+.face-consent-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    color: var(--text);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.face-consent-label input {
+    width: 16px;
+    height: 16px;
+    margin-top: 3px;
+    flex-shrink: 0;
+    accent-color: var(--primary);
+    cursor: pointer;
+}
+
+.face-camera-panel,
+.face-preview-panel {
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #fbfcfe;
+    margin-bottom: 18px;
+}
+
+.face-camera-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 16px;
+}
+
+.face-camera-header strong {
+    display: block;
+    color: var(--primary-dark);
+    font-size: 14px;
+}
+
+.face-camera-header p {
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 4px;
+}
+
+.camera-live-indicator {
+    padding: 5px 10px;
+    border-radius: 5px;
+    background: #e8f7ef;
+    color: #218453;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+.face-camera-frame {
+    position: relative;
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: #101c2b;
+    border-radius: 9px;
+}
+
+.face-camera-frame video {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    transform: scaleX(-1);
+}
+
+.face-camera-guide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    pointer-events: none;
+}
+
+.face-guide-oval {
+    width: 37%;
+    height: 72%;
+    border: 2px dashed rgba(255, 255, 255, 0.85);
+    border-radius: 50%;
+    box-shadow: 0 0 0 1000px rgba(0, 0, 0, 0.08);
+}
+
+.face-camera-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: #172638;
+    color: white;
+}
+
+.face-camera-placeholder span {
+    font-size: 34px;
+}
+
+.face-camera-placeholder p {
+    font-size: 12px;
+}
+
+.face-camera-message {
+    padding: 10px 13px;
+    margin-top: 14px;
+    border-radius: 7px;
+    font-size: 12px;
+}
+
+.face-camera-message.success {
+    background: #e8f7ef;
+    border: 1px solid #c9ead7;
+    color: #187447;
+}
+
+.face-camera-message.error {
+    background: #fff0f0;
+    border: 1px solid #ffd1d1;
+    color: #b83232;
+}
+
+.face-camera-tips {
+    margin: 15px 0;
+    padding: 12px 15px;
+    background: #f1f5fa;
+    border-radius: 7px;
+}
+
+.face-camera-tips p {
+    color: var(--muted);
+    font-size: 11px;
+    margin: 3px 0;
+}
+
+.face-camera-actions,
+.face-preview-actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.capture-face-button,
+.face-register-button {
+    border: none;
+    background: var(--primary);
+    color: white;
+    padding: 12px 22px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    transition: 0.2s;
+}
+
+.capture-face-button:hover,
+.face-register-button:hover {
+    background: var(--primary-dark);
+    transform: translateY(-1px);
+}
+
+.capture-face-button:disabled,
+.face-register-button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.stop-face-camera-button {
+    border: 1px solid var(--border);
+    background: white;
+    color: var(--text);
+    padding: 11px 20px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    transition: 0.2s;
+}
+
+.stop-face-camera-button:hover {
+    background: #f0f3f7;
+    border-color: #cbd5e1;
+}
+
+.face-preview-panel {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    align-items: center;
+    gap: 20px;
+}
+
+.face-preview-image {
+    width: 150px;
+    height: 150px;
+    overflow: hidden;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: #e9eef5;
+}
+
+.face-preview-image img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
+.face-preview-info strong {
+    color: var(--primary-dark);
+    font-size: 14px;
+}
+
+.face-preview-info p {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 5px;
+}
+
+.face-preview-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+}
+
+.face-main-actions {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.face-registration-message {
+    margin-top: 15px;
+    padding: 12px 15px;
+    border-radius: 7px;
+    font-size: 12px;
+}
+
+.face-registration-message.success {
+    color: #187447;
+    background: #e8f7ef;
+    border: 1px solid #c9ead7;
+}
+
+.face-registration-message.error {
+    color: #b83232;
+    background: #fff0f0;
+    border: 1px solid #ffd1d1;
+}
+
+.face-registration-message.info {
+    color: #24517d;
+    background: #edf4fb;
+    border: 1px solid #d2e3f5;
+}
+
 .page-footer {
     text-align: center;
     color: var(--muted);
@@ -603,6 +973,61 @@ button {
     }
 
     .password-modal-actions button {
+        width: 100%;
+    }
+
+    .face-status-panel {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .face-camera-panel,
+    .face-preview-panel {
+        padding: 13px;
+    }
+
+    .face-camera-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .face-camera-frame {
+        aspect-ratio: 4 / 3;
+    }
+
+    .face-guide-oval {
+        width: 52%;
+        height: 72%;
+    }
+
+    .face-camera-actions {
+        flex-direction: column;
+    }
+
+    .face-camera-actions button {
+        width: 100%;
+    }
+
+    .face-preview-panel {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        text-align: center;
+    }
+
+    .face-preview-actions {
+        width: 100%;
+        flex-direction: column;
+    }
+
+    .face-preview-actions button {
+        width: 100%;
+    }
+
+    .face-main-actions {
+        justify-content: stretch;
+    }
+
+    .face-register-button {
         width: 100%;
     }
 }

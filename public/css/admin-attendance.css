@@ -1,3 +1,4 @@
+
 .content {
     width: 100%;
     min-width: 0;
@@ -55,6 +56,12 @@
 
 .secondary-button:hover {
     background: #dfe6ed;
+}
+
+.primary-button:disabled,
+.secondary-button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
 }
 
 .message {
@@ -214,6 +221,7 @@
 
 .filter-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 10px;
     margin-top: 18px;
 }
@@ -234,7 +242,7 @@
 
 .table-wrapper table {
     width: 100%;
-    min-width: 1050px;
+    min-width: 1200px;
     border-collapse: collapse;
     text-align: left;
 }
@@ -257,11 +265,28 @@
     vertical-align: middle;
 }
 
+.table-wrapper td strong,
+.table-wrapper td small {
+    display: block;
+}
+
+.table-wrapper td strong {
+    color: #263445;
+    font-size: 12px;
+}
+
+.table-wrapper td small {
+    margin-top: 3px;
+    color: #8995a2;
+    font-size: 11px;
+}
+
 .table-wrapper tbody tr:hover {
     background: #fafbfd;
 }
 
-.empty-cell {
+.empty-cell,
+.loading-cell {
     padding: 30px !important;
     color: #8995a2 !important;
     text-align: center;
@@ -333,19 +358,22 @@
     background: #eaf1f9;
 }
 
-.status-badge.neutral {
+.status-badge.neutral,
+.status-badge.secondary {
     color: #687586;
     background: #edf0f3;
 }
 
-.action-buttons {
+.action-buttons,
+.action-group {
     display: flex;
     align-items: center;
     gap: 7px;
     white-space: nowrap;
 }
 
-.action-buttons button {
+.action-buttons button,
+.action-group button {
     padding: 6px 9px;
     border: 0;
     border-radius: 6px;
@@ -359,9 +387,17 @@
     background: #eaf1f9;
 }
 
+.edit-button:hover {
+    background: #dce9f6;
+}
+
 .delete-button {
     color: #b33a42;
     background: #fdecee;
+}
+
+.delete-button:hover {
+    background: #fbd9dd;
 }
 
 .modal {
@@ -471,6 +507,254 @@
     border-top: 1px solid #edf0f3;
 }
 
+/* Khu vực điểm danh bằng khuôn mặt */
+
+.face-attendance-card {
+    position: relative;
+    overflow: hidden;
+}
+
+.face-attendance-card > .section-heading {
+    padding-bottom: 17px;
+    border-bottom: 1px solid #edf0f3;
+}
+
+.camera-live-indicator {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    flex-shrink: 0;
+    padding: 7px 11px;
+    color: #218653;
+    background: #e8f6ee;
+    border: 1px solid #cdebd9;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    white-space: nowrap;
+}
+
+.camera-live-indicator::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #28a368;
+}
+
+.face-attendance-card > .filter-grid {
+    grid-template-columns: 2fr 1fr 1fr;
+}
+
+.face-attendance-camera {
+    margin-top: 22px;
+    padding: 20px;
+    background: #f8fafc;
+    border: 1px solid #e3eaf1;
+    border-radius: 11px;
+}
+
+.face-attendance-camera-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 17px;
+}
+
+.face-attendance-camera-header strong {
+    display: block;
+    color: #172638;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.face-attendance-camera-header p {
+    margin-top: 5px;
+    color: #7b8794;
+    font-size: 12px;
+}
+
+.face-attendance-video-frame {
+    position: relative;
+    width: 100%;
+    max-width: 760px;
+    aspect-ratio: 16 / 9;
+    margin: 0 auto;
+    overflow: hidden;
+    background: #111d2c;
+    border: 1px solid #243951;
+    border-radius: 11px;
+    box-shadow: 0 7px 22px rgba(20, 38, 59, 0.12);
+}
+
+.face-attendance-video-frame video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1);
+}
+
+.face-attendance-guide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.face-attendance-guide > div {
+    width: 30%;
+    height: 75%;
+    border: 2px dashed rgba(255, 255, 255, 0.85);
+    border-radius: 50%;
+    box-shadow: 0 0 0 1000px rgba(9, 22, 37, 0.09);
+}
+
+.face-attendance-camera .face-camera-message {
+    margin-top: 14px;
+    padding: 11px 14px;
+    border-radius: 7px;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.face-camera-message.success {
+    color: #176b42;
+    background: #e8f6ee;
+    border: 1px solid #c9ead7;
+}
+
+.face-camera-message.error {
+    color: #a52e35;
+    background: #fdecee;
+    border: 1px solid #f6d0d3;
+}
+
+.face-camera-message.info {
+    color: #315f91;
+    background: #eaf1f9;
+    border: 1px solid #d5e3f2;
+}
+
+.face-attendance-actions {
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.face-attendance-actions button {
+    min-height: 41px;
+}
+
+.face-attendance-actions button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.face-attendance-actions #startFaceAttendanceCameraButton::before {
+    content: "◉";
+    margin-right: 8px;
+}
+
+.face-attendance-actions #captureFaceAttendanceButton::before {
+    content: "◎";
+    margin-right: 8px;
+}
+
+.face-attendance-actions #stopFaceAttendanceCameraButton {
+    border: 1px solid #dce3ea;
+}
+
+.face-registration-message {
+    margin-top: 15px;
+    padding: 12px 15px;
+    border-radius: 8px;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.face-registration-message.success {
+    color: #176b42;
+    background: #e8f6ee;
+    border: 1px solid #c9ead7;
+}
+
+.face-registration-message.error {
+    color: #a52e35;
+    background: #fdecee;
+    border: 1px solid #f6d0d3;
+}
+
+.face-registration-message.info {
+    color: #315f91;
+    background: #eaf1f9;
+    border: 1px solid #d5e3f2;
+}
+
+/* Kết quả nhận diện */
+
+.face-attendance-result {
+    margin-top: 20px;
+    padding: 20px;
+    background: #f8fafc;
+    border: 1px solid #e2eaf2;
+    border-radius: 10px;
+}
+
+.face-attendance-result h3 {
+    margin: 0 0 17px;
+    padding-bottom: 12px;
+    color: #172638;
+    border-bottom: 1px solid #e3eaf1;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.face-attendance-result .information-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 17px 25px;
+}
+
+.face-attendance-result .info-item {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.face-attendance-result .info-item label {
+    color: #7b8794;
+    font-size: 11px;
+}
+
+.face-attendance-result .info-item strong {
+    color: #263445;
+    font-size: 14px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.face-attendance-result #recognizedSimilarity {
+    color: #315f91;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Hiệu ứng trạng thái và focus */
+
+.face-attendance-card button:focus-visible,
+.face-attendance-card input:focus-visible,
+.face-attendance-card select:focus-visible,
+.table-card button:focus-visible {
+    outline: 3px solid rgba(49, 95, 145, 0.2);
+    outline-offset: 2px;
+}
+
 @media (max-width: 1100px) {
     .statistics {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -478,6 +762,14 @@
 
     .filter-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .face-attendance-card > .filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .face-attendance-card > .filter-grid .form-group:first-child {
+        grid-column: 1 / -1;
     }
 }
 
@@ -510,6 +802,11 @@
         padding: 16px;
     }
 
+    .section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
     .table-footer {
         align-items: flex-start;
         flex-direction: column;
@@ -524,5 +821,49 @@
     .modal-footer {
         padding-left: 16px;
         padding-right: 16px;
+    }
+
+    .face-attendance-card > .filter-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .face-attendance-card > .filter-grid .form-group:first-child {
+        grid-column: auto;
+    }
+
+    .face-attendance-camera {
+        padding: 12px;
+    }
+
+    .face-attendance-camera-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .face-attendance-video-frame {
+        aspect-ratio: 4 / 3;
+    }
+
+    .face-attendance-guide > div {
+        width: 48%;
+        height: 72%;
+    }
+
+    .face-attendance-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .face-attendance-actions button {
+        width: 100%;
+    }
+
+    .face-attendance-result {
+        padding: 15px;
+    }
+
+    .face-attendance-result .information-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
     }
 }

@@ -138,10 +138,126 @@
                 </div>
             </section>
 
-            <section class="information-section account-section">
+            <section class="information-section face-section">
                 <div class="section-heading">
                     <div>
                         <span class="section-number">04</span>
+                        <h3>Đăng ký khuôn mặt</h3>
+                    </div>
+                </div>
+
+                <div class="face-introduction">
+                    <div class="face-icon">
+                        <span>⌖</span>
+                    </div>
+                    <div>
+                        <strong>Đăng ký khuôn mặt để điểm danh tự động</strong>
+                        <p>
+                            Sử dụng camera để ghi nhận dữ liệu khuôn mặt.
+                            Dữ liệu được liên kết với hồ sơ sinh viên và sử dụng
+                            trong chức năng điểm danh bằng nhận diện khuôn mặt.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="face-status-panel">
+                    <div class="face-status-info">
+                        <span class="face-status-label">TRẠNG THÁI ĐĂNG KÝ</span>
+                        <strong id="faceStatusText">Chưa đăng ký</strong>
+                        <p id="faceStatusDescription">
+                            Bạn chưa đăng ký dữ liệu khuôn mặt.
+                        </p>
+                    </div>
+                    <span id="faceStatusBadge" class="face-status-badge pending">
+                        Chưa đăng ký
+                    </span>
+                </div>
+
+                <div id="faceConsent" class="face-consent">
+                    <label class="face-consent-label">
+                        <input type="checkbox" id="faceConsentCheckbox">
+                        <span>
+                            Tôi đồng ý cung cấp dữ liệu khuôn mặt để phục vụ
+                            chức năng điểm danh và xác nhận rằng tôi đã đọc
+                            thông tin về việc thu thập, lưu trữ và sử dụng
+                            dữ liệu sinh trắc học.
+                        </span>
+                    </label>
+                </div>
+
+                <div id="faceCameraPanel" class="face-camera-panel hidden">
+                    <div class="face-camera-header">
+                        <div>
+                            <strong>Camera đăng ký khuôn mặt</strong>
+                            <p>Vui lòng nhìn thẳng vào camera và đảm bảo đủ ánh sáng.</p>
+                        </div>
+                        <span class="camera-live-indicator">
+                            CAMERA
+                        </span>
+                    </div>
+
+                    <div class="face-camera-frame">
+                        <video id="faceVideo" autoplay muted playsinline></video>
+                        <div class="face-camera-guide">
+                            <div class="face-guide-oval"></div>
+                        </div>
+                        <div id="faceCameraPlaceholder" class="face-camera-placeholder">
+                            <span>◉</span>
+                            <p>Đang khởi động camera...</p>
+                        </div>
+                    </div>
+
+                    <canvas id="faceCanvas" class="hidden"></canvas>
+
+                    <div id="faceCameraMessage" class="face-camera-message hidden"></div>
+
+                    <div class="face-camera-tips">
+                        <p>• Đặt khuôn mặt ở chính giữa khung hình.</p>
+                        <p>• Không đeo khẩu trang hoặc che khuất khuôn mặt.</p>
+                        <p>• Chọn nơi có ánh sáng đầy đủ.</p>
+                    </div>
+
+                    <div class="face-camera-actions">
+                        <button type="button" id="captureFaceButton" class="capture-face-button" disabled>
+                            Chụp ảnh đăng ký
+                        </button>
+                        <button type="button" id="stopFaceCameraButton" class="stop-face-camera-button">
+                            Tắt camera
+                        </button>
+                    </div>
+                </div>
+
+                <div id="facePreviewPanel" class="face-preview-panel hidden">
+                    <div class="face-preview-image">
+                        <img id="facePreviewImage" alt="Ảnh khuôn mặt đăng ký">
+                    </div>
+                    <div class="face-preview-info">
+                        <strong>Ảnh khuôn mặt đã chụp</strong>
+                        <p>Kiểm tra ảnh trước khi gửi đăng ký.</p>
+                    </div>
+                    <div class="face-preview-actions">
+                        <button type="button" id="retakeFaceButton" class="stop-face-camera-button">
+                            Chụp lại
+                        </button>
+                        <button type="button" id="submitFaceButton" class="capture-face-button">
+                            Xác nhận đăng ký
+                        </button>
+                    </div>
+                </div>
+
+                <div class="face-main-actions">
+                    <button type="button" id="startFaceCameraButton" class="face-register-button">
+                        Đăng ký khuôn mặt
+                    </button>
+                </div>
+
+                <div id="faceRegistrationMessage" class="face-registration-message hidden"></div>
+            </section>
+
+            <section class="information-section account-section">
+                <div class="section-heading">
+                    <div>
+                        <span class="section-number">05</span>
                         <h3>Thông tin tài khoản</h3>
                     </div>
                 </div>

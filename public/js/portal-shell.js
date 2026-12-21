@@ -34,7 +34,8 @@
         ['admin-attendance.html', '/admin-attendance.html', '◷', 'Quản lý điểm danh'],
         ['admin-exam-schedules.html', '/admin-exam-schedules.html', '▧', 'Quản lý lịch thi'],
         ['admin-tuition.html', '/admin-tuition.html', '₫', 'Quản lý học phí'],
-        ['admin-academic-warnings.html', '/admin-academic-warnings.html', '!', 'Quản lý cảnh báo học vụ']
+        ['admin-academic-warnings.html', '/admin-academic-warnings.html', '!', 'Quản lý cảnh báo học vụ'],
+        ['admin-feedback.html', '/admin-feedback.html', '✉', 'Quản lý phản hồi']
     ];
 
     const teacherPages = [
@@ -126,7 +127,7 @@
                 '.profile-page > .container',
                 '.grades-page > .container',
                 '.curriculum-page > .container',
-                '.conduct-page > .container',
+                '.conduct-page',
                 '.page-content',
                 'main .content'
             ];

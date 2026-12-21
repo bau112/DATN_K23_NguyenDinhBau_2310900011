@@ -1,0 +1,331 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý phản hồi | NTU</title>
+    <link rel="stylesheet" href="/css/common.css">
+    <link rel="stylesheet" href="/css/admin-feedback.css">
+</head>
+<body>
+    <div class="page">
+        <main class="content admin-feedback-page">
+
+            <section class="page-header">
+                <div>
+                    <span class="heading-label">QUẢN TRỊ ĐÀO TẠO</span>
+                    <h1>Quản lý phản hồi nhà trường</h1>
+                    <p class="page-description">
+                        Tiếp nhận, xử lý và trả lời ý kiến, kiến nghị của sinh viên.
+                    </p>
+                </div>
+
+                <button type="button" id="refreshFeedbackButton" class="primary-button">
+                    ↻ Làm mới
+                </button>
+            </section>
+
+            <div id="feedbackMessage" class="page-message" hidden></div>
+
+            <section class="statistics">
+                <article class="stat-card">
+                    <div class="stat-icon total-icon">▤</div>
+                    <div>
+                        <span>Tổng phản hồi</span>
+                        <strong id="totalFeedbacks">0</strong>
+                    </div>
+                </article>
+
+                <article class="stat-card">
+                    <div class="stat-icon pending-icon">◷</div>
+                    <div>
+                        <span>Chờ xử lý</span>
+                        <strong id="pendingFeedbacks">0</strong>
+                    </div>
+                </article>
+
+                <article class="stat-card">
+                    <div class="stat-icon processing-icon">↻</div>
+                    <div>
+                        <span>Đang xử lý</span>
+                        <strong id="processingFeedbacks">0</strong>
+                    </div>
+                </article>
+
+                <article class="stat-card">
+                    <div class="stat-icon responded-icon">✓</div>
+                    <div>
+                        <span>Đã phản hồi</span>
+                        <strong id="respondedFeedbacks">0</strong>
+                    </div>
+                </article>
+
+                <article class="stat-card">
+                    <div class="stat-icon closed-icon">▣</div>
+                    <div>
+                        <span>Đã đóng</span>
+                        <strong id="closedFeedbacks">0</strong>
+                    </div>
+                </article>
+            </section>
+
+            <section class="filter-card">
+                <div class="section-heading">
+                    <div>
+                        <h2>Bộ lọc phản hồi</h2>
+                        <p>Tìm kiếm theo sinh viên, nội dung và trạng thái xử lý.</p>
+                    </div>
+                </div>
+
+                <div class="filter-grid">
+                    <div class="form-group">
+                        <label for="feedbackSearch">Từ khóa</label>
+                        <input
+                            type="search"
+                            id="feedbackSearch"
+                            placeholder="Mã sinh viên, họ tên, tiêu đề hoặc nội dung..."
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="feedbackCategoryFilter">Loại phản hồi</label>
+                        <select id="feedbackCategoryFilter">
+                            <option value="">Tất cả loại phản hồi</option>
+                            <option value="Training">Đào tạo</option>
+                            <option value="Lecturer">Giảng viên</option>
+                            <option value="Facilities">Cơ sở vật chất</option>
+                            <option value="Tuition">Học phí</option>
+                            <option value="StudentAffairs">Công tác sinh viên</option>
+                            <option value="Other">Khác</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="feedbackStatusFilter">Trạng thái</label>
+                        <select id="feedbackStatusFilter">
+                            <option value="">Tất cả trạng thái</option>
+                            <option value="Pending">Chờ xử lý</option>
+                            <option value="Processing">Đang xử lý</option>
+                            <option value="Responded">Đã phản hồi</option>
+                            <option value="Closed">Đã đóng</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="filter-actions">
+                    <button type="button" id="searchFeedbackButton" class="primary-button">
+                        Tìm kiếm
+                    </button>
+
+                    <button type="button" id="resetFeedbackButton" class="secondary-button">
+                        Đặt lại
+                    </button>
+                </div>
+            </section>
+
+            <section class="table-card">
+                <div class="table-heading">
+                    <div>
+                        <h2>Danh sách phản hồi của sinh viên</h2>
+                        <p id="feedbackResultCount">Đang tải dữ liệu...</p>
+                    </div>
+                </div>
+
+                <div id="feedbackLoading" class="table-state">
+                    Đang tải dữ liệu phản hồi...
+                </div>
+
+                <div id="feedbackEmpty" class="table-state" hidden>
+                    Chưa có phản hồi phù hợp.
+                </div>
+
+                <div id="feedbackError" class="table-error" hidden></div>
+
+                <div class="table-responsive" id="feedbackTableWrapper" hidden>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>STT</th>
+                                <th>Sinh viên</th>
+                                <th>Loại phản hồi</th>
+                                <th>Tiêu đề</th>
+                                <th>Ngày gửi</th>
+                                <th>Số lượt trả lời</th>
+                                <th>Trạng thái</th>
+                                <th>Thao tác</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="feedbackTableBody"></tbody>
+                    </table>
+                </div>
+
+                <div class="pagination">
+                    <span id="feedbackPaginationInfo">Trang 1</span>
+
+                    <div class="pagination-controls">
+                        <button type="button" id="previousFeedbackPage" disabled>
+                            Trước
+                        </button>
+
+                        <span id="feedbackCurrentPage">1</span>
+
+                        <button type="button" id="nextFeedbackPage" disabled>
+                            Sau
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <div class="feedback-modal" id="feedbackDetailModal" hidden>
+                <div class="modal-backdrop" id="feedbackModalBackdrop"></div>
+
+                <section class="modal-content">
+
+                    <div class="modal-header">
+                        <div>
+                            <span class="heading-label">PHẢN HỒI SINH VIÊN</span>
+                            <h2>Chi tiết phản hồi</h2>
+                            <p>Trao đổi và cập nhật tình trạng xử lý.</p>
+                        </div>
+
+                        <button
+                            type="button"
+                            class="close-button"
+                            id="closeFeedbackModal"
+                            aria-label="Đóng">
+                            ×
+                        </button>
+                    </div>
+
+                    <div class="modal-body">
+
+                        <div id="feedbackDetailLoading" class="table-state" hidden>
+                            Đang tải chi tiết phản hồi...
+                        </div>
+
+                        <div id="feedbackDetailError" class="table-error" hidden></div>
+
+                        <div id="feedbackDetailContent">
+
+                            <section class="detail-section">
+                                <h3>Thông tin sinh viên</h3>
+
+                                <div class="detail-grid">
+                                    <div>
+                                        <span>Mã sinh viên</span>
+                                        <strong id="detailStudentCode">—</strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Họ và tên</span>
+                                        <strong id="detailStudentName">—</strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Loại phản hồi</span>
+                                        <strong id="detailCategory">—</strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Ngày gửi</span>
+                                        <strong id="detailCreatedAt">—</strong>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <section class="detail-section original-feedback">
+                                <h3>Nội dung phản hồi</h3>
+
+                                <h4 id="detailTitle">—</h4>
+
+                                <div id="detailContent" class="feedback-content"></div>
+                            </section>
+
+                            <section class="detail-section">
+                                <div class="conversation-heading">
+                                    <div>
+                                        <h3>Lịch sử trao đổi</h3>
+                                        <p>Các câu trả lời giữa nhà trường và sinh viên.</p>
+                                    </div>
+
+                                    <span id="responseCount">0 phản hồi</span>
+                                </div>
+
+                                <div id="feedbackConversation" class="conversation-list">
+                                    <div class="table-state">
+                                        Chưa có câu trả lời.
+                                    </div>
+                                </div>
+                            </section>
+
+                            <section class="detail-section feedback-management">
+                                <h3>Cập nhật trạng thái</h3>
+
+                                <div class="form-group">
+                                    <label for="detailFeedbackStatus">
+                                        Trạng thái xử lý
+                                    </label>
+
+                                    <select id="detailFeedbackStatus">
+                                        <option value="Pending">Chờ xử lý</option>
+                                        <option value="Processing">Đang xử lý</option>
+                                        <option value="Responded">Đã phản hồi</option>
+                                        <option value="Closed">Đã đóng</option>
+                                    </select>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    id="updateFeedbackStatusButton"
+                                    class="secondary-button">
+                                    Cập nhật trạng thái
+                                </button>
+                            </section>
+
+                            <form id="feedbackReplyForm" class="reply-form">
+                                <h3>Trả lời sinh viên</h3>
+
+                                <div class="form-group">
+                                    <label for="feedbackReply">
+                                        Nội dung trả lời <span>*</span>
+                                    </label>
+
+                                    <textarea
+                                        id="feedbackReply"
+                                        rows="5"
+                                        maxlength="5000"
+                                        placeholder="Nhập nội dung trả lời sinh viên..."
+                                        required
+                                    ></textarea>
+
+                                    <small>
+                                        Nội dung tối đa 5.000 ký tự.
+                                    </small>
+                                </div>
+
+                                <div id="feedbackReplyMessage" class="form-message" hidden></div>
+
+                                <div class="form-actions">
+                                    <button
+                                        type="submit"
+                                        class="primary-button"
+                                        id="sendFeedbackReplyButton">
+                                        Gửi câu trả lời
+                                    </button>
+                                </div>
+                            </form>
+
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+        </main>
+    </div>
+
+    <script src="/js/portal-shell.js"></script>
+    <script src="/js/admin-feedback.js"></script>
+</body>
+</html>
